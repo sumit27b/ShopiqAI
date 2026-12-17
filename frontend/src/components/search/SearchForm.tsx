@@ -51,7 +51,7 @@ export function SearchForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className={`grid gap-4 md:items-end ${showCategory ? 'md:grid-cols-[1fr_11rem_10rem_auto]' : 'md:grid-cols-[1fr_12rem_auto]'}`}
+      className={`grid gap-4 md:items-start ${showCategory ? 'md:grid-cols-[1fr_11rem_10rem_auto]' : 'md:grid-cols-[1fr_12rem_auto]'}`}
       aria-label="Search products"
     >
       <TextField
@@ -81,7 +81,8 @@ export function SearchForm({
         hint="Optional. Leave blank to use a budget from your text, if any."
         error={budgetError}
       />
-      <Button type="submit" loading={loading} size="md" className="h-10">
+      {/* Sits on the same row as the inputs: the label above them is 26px tall (20px line + 6px gap). */}
+      <Button type="submit" loading={loading} size="md" className="md:mt-6.5">
         Search
       </Button>
     </form>

@@ -15,7 +15,7 @@ export function SourceStatusBar({ sources, warnings }: { sources: SourceStatus[]
             <Badge tone={source.status === 'OK' ? 'success' : 'danger'}>
               {source.label}: {source.status === 'OK' ? `${source.listingCount} listings` : 'unavailable'}
             </Badge>
-            <span className="text-xs text-slate-500">{formatRetrieved(source.retrievedAt)}</span>
+            <span className="text-xs text-slate-600">{formatRetrieved(source.retrievedAt)}</span>
           </li>
         ))}
       </ul>

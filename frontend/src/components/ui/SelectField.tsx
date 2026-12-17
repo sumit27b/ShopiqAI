@@ -21,7 +21,7 @@ export function SelectField({ label, options, hint, error, id, className = '', .
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined;
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1.5">
       <label htmlFor={selectId} className="text-sm font-medium text-slate-700">
         {label}
       </label>
@@ -30,9 +30,9 @@ export function SelectField({ label, options, hint, error, id, className = '', .
         aria-describedby={describedBy}
         aria-invalid={error ? true : undefined}
         className={[
-          'rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset',
-          error ? 'ring-rose-400' : 'ring-slate-300',
-          'focus:ring-2 focus:ring-inset focus:ring-indigo-500',
+          'h-10 rounded-lg border bg-white px-3 text-sm text-slate-900 shadow-sm',
+          error ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/25' : 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/25',
+          'focus:outline-none focus:ring-2',
           'disabled:bg-slate-100 disabled:text-slate-500',
           className,
         ].join(' ')}

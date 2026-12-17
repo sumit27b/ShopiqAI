@@ -25,24 +25,26 @@ export function BasketResultView({ result, category }: { result: BasketResult; c
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Your pick</p>
-              <h2 className="text-xl font-semibold text-slate-900">{item.displayName}</h2>
-              <div className="mt-1"><SourceBadge label={item.sourceLabel} /></div>
+              <h2 className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900">{item.displayName}</h2>
+              <div className="mt-2">
+                <SourceBadge label={item.sourceLabel} />
+              </div>
             </div>
-            <Badge tone="success">Value {item.score}</Badge>
+            <Badge>Value {item.score}</Badge>
           </div>
         )}
-        <dl className="mt-5 grid grid-cols-3 gap-4 text-center">
-          <div>
-            <dt className="text-xs text-slate-500">Basket total</dt>
-            <dd className="text-lg font-bold tabular-nums">{formatINR(result.total)}</dd>
+        <dl className="mt-6 grid grid-cols-3 divide-x divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-center">
+          <div className="px-3 py-4">
+            <dt className="text-xs text-slate-600">Basket total</dt>
+            <dd className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{formatINR(result.total)}</dd>
           </div>
-          <div>
-            <dt className="text-xs text-slate-500">Budget</dt>
-            <dd className="text-lg font-bold tabular-nums">{formatINR(result.budget)}</dd>
+          <div className="px-3 py-4">
+            <dt className="text-xs text-slate-600">Budget</dt>
+            <dd className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{formatINR(result.budget)}</dd>
           </div>
-          <div>
-            <dt className="text-xs text-slate-500">Left over</dt>
-            <dd className="text-lg font-bold tabular-nums">{formatINR(result.remaining)}</dd>
+          <div className="px-3 py-4">
+            <dt className="text-xs text-slate-600">Left over</dt>
+            <dd className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{formatINR(result.remaining)}</dd>
           </div>
         </dl>
       </Card>
@@ -50,7 +52,7 @@ export function BasketResultView({ result, category }: { result: BasketResult; c
       {result.tradeOffs.length > 0 && (
         <Card>
           <h3 className="text-sm font-semibold text-slate-900">Trade-offs</h3>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-6 text-slate-700">
             {result.tradeOffs.map((note) => (
               <li key={note}>{note}</li>
             ))}

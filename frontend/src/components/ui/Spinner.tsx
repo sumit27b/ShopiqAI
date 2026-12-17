@@ -1,10 +1,10 @@
-/** Loading indicator. Screen readers hear the label; sighted users see the animation. */
-export function Spinner({ className = 'h-5 w-5', label = 'Loading' }: { className?: string; label?: string }) {
+/** Loading indicator. Screen readers hear the label; sighted users see a small, quiet animation. */
+export function Spinner({ className = 'size-4', label = 'Loading' }: { className?: string; label?: string }) {
   return (
     <svg
       role="status"
       aria-label={label}
-      className={`${className} animate-spin text-current`}
+      className={`${className} shrink-0 animate-spin text-current`}
       viewBox="0 0 24 24"
       fill="none"
     >

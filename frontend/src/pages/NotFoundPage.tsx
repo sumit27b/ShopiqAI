@@ -1,12 +1,12 @@
 import { Link } from 'react-router';
-import { EmptyState } from '../components/ui';
+import { buttonClassName, EmptyState } from '../components/ui';
 
 export function NotFoundPage() {
   return (
     <EmptyState
       title="Page not found"
       action={
-        <Link to="/" className="text-sm font-medium text-indigo-700 hover:text-indigo-500">
+        <Link to="/" className={buttonClassName({ variant: 'primary' })}>
           Back to search
         </Link>
       }

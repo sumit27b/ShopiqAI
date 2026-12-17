@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-/** Surface container used for every grouped block of content. */
+/** Surface container used for every grouped block of content: white, hairline border, very light shadow. */
 export function Card({
   children,
   className = '',
@@ -10,5 +10,5 @@ export function Card({
   className?: string;
   as?: 'section' | 'article' | 'div';
 }) {
-  return <Tag className={`rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 ${className}`}>{children}</Tag>;
+  return <Tag className={`rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 ${className}`}>{children}</Tag>;
 }

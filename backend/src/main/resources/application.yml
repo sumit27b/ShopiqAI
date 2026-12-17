@@ -79,6 +79,9 @@ app:
     enabled: ${LIVE_SOURCE_ENABLED:false}
     name: ${LIVE_SOURCE_NAME:live}
     base-url: ${LIVE_SOURCE_BASE_URL:}
+    # http: a plain JSON listings API. serper: the Serper Google Shopping API (needs api-key).
+    provider: ${LIVE_SOURCE_PROVIDER:http}
+    api-key: ${LIVE_SOURCE_API_KEY:}
     connect-timeout: 2s
     read-timeout: 3s
   assistant:

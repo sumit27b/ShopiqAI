@@ -31,11 +31,11 @@ export function ProgressBar({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={clamped}
-        className="h-2 w-full overflow-hidden rounded-full bg-slate-100"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
       >
         <div className={`h-full rounded-full ${fills[resolved]}`} style={{ width: `${clamped}%` }} />
       </div>
-      {showValue && <span className="w-10 shrink-0 text-right text-sm font-semibold tabular-nums">{clamped}</span>}
+      {showValue && <span className="w-8 shrink-0 text-right text-sm font-semibold tabular-nums text-slate-900">{clamped}</span>}
     </div>
   );
 }

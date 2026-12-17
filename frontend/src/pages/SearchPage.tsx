@@ -3,7 +3,7 @@ import { search } from '../api/shopiqApi';
 import type { ScoredProduct } from '../api/types';
 import { ProductCard } from '../components/product';
 import { InterpretedQuery, ReviewFlagNotice, SearchForm, SourceStatusBar } from '../components/search';
-import { Alert, Card, EmptyState, Spinner } from '../components/ui';
+import { Alert, buttonClassName, Card, EmptyState, LoadingState } from '../components/ui';
 import { useCategories } from '../hooks/CategoriesContext';
 import { MAX_COMPARE, useCompareSelection } from '../hooks/CompareSelection';
 import { useAsync } from '../hooks/useAsync';
@@ -47,9 +47,9 @@ export function SearchPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Find the right product within your budget</h1>
-        <p className="mt-1 text-sm text-slate-600">
+      <div className="max-w-2xl">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Find the right product within your budget</h1>
+        <p className="mt-1.5 text-sm leading-6 text-slate-600">
           Describe what you need. Results are ranked by a transparent value score, and every price shows where it came from.
         </p>
       </div>
@@ -72,11 +72,7 @@ export function SearchPage() {
         </EmptyState>
       )}
 
-      {state.status === 'loading' && (
-        <div className="flex items-center gap-3 text-sm text-slate-600">
-          <Spinner /> Searching the catalogue…
-        </div>
-      )}
+      {state.status === 'loading' && <LoadingState>Searching the catalogue…</LoadingState>}
 
       {state.status === 'error' && (
         <Alert tone="error" title="Search failed">
@@ -95,7 +91,7 @@ export function SearchPage() {
               <p>Try a higher budget or fewer requirements.</p>
             </EmptyState>
           ) : (
-            <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-label="Search results">
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Search results">
               {state.data.results.map((product) => (
                 <li key={product.id}>
                   <ProductCard
@@ -111,16 +107,16 @@ export function SearchPage() {
           )}
 
           {selectedIds.length > 0 && (
-            <div className="sticky bottom-4 flex items-center justify-between gap-3 rounded-xl bg-slate-900 px-4 py-3 text-white shadow-lg">
-              <p className="text-sm">
+            <div className="sticky bottom-4 z-20 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-md">
+              <p className="text-sm font-medium text-slate-800">
                 {selectedIds.length} of {MAX_COMPARE} selected for comparison
               </p>
               {selectedIds.length >= 2 ? (
-                <Link to="/compare" className="rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-slate-100">
+                <Link to="/compare" className={buttonClassName({ size: 'sm' })}>
                   Compare
                 </Link>
               ) : (
-                <span className="text-sm text-slate-300">Select one more to compare</span>
+                <span className="text-sm text-slate-600">Select one more to compare</span>
               )}
             </div>
           )}

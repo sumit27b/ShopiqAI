@@ -36,9 +36,9 @@ export function BasketPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Build a basket</h1>
-        <p className="mt-1 text-sm text-slate-600">
+      <div className="max-w-2xl">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Build a basket</h1>
+        <p className="mt-1.5 text-sm leading-6 text-slate-600">
           Set a budget and what matters. The basket never goes over budget, and it tells you what it traded off.
         </p>
       </div>
@@ -47,7 +47,7 @@ export function BasketPage() {
         <BasketForm categories={categories} loading={state.status === 'loading'} onSubmit={handleSubmit} />
       </Card>
 
-      <div aria-live="polite">
+      <div aria-live="polite" className="space-y-4">
         {state.status === 'error' && (
           <Alert tone="error" title="Could not build a basket">
             {state.error}

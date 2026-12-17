@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { compareProducts } from '../api/shopiqApi';
 import { ComparisonTable } from '../components/product';
-import { Alert, Button, EmptyState, Spinner } from '../components/ui';
+import { Alert, Button, buttonClassName, EmptyState, LoadingState } from '../components/ui';
 import { useCategories } from '../hooks/CategoriesContext';
 import { useCompareSelection } from '../hooks/CompareSelection';
 import { useAsync } from '../hooks/useAsync';
@@ -19,7 +19,7 @@ export function ComparePage() {
       <EmptyState
         title="Select two or three products to compare"
         action={
-          <Link to="/" className="text-sm font-medium text-indigo-700 hover:text-indigo-500">
+          <Link to="/" className={buttonClassName({ variant: 'primary' })}>
             Go to search
           </Link>
         }
@@ -31,21 +31,17 @@ export function ComparePage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Compare</h1>
-          <p className="text-sm text-slate-600">Prices, value score and specifications side by side.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Compare</h1>
+          <p className="mt-1 text-sm text-slate-600">Prices, value score and specifications side by side.</p>
         </div>
         <Button variant="secondary" size="sm" onClick={clear}>
           Clear selection
         </Button>
       </header>
 
-      {(state.status === 'idle' || state.status === 'loading') && (
-        <div className="flex items-center gap-3 text-sm text-slate-600">
-          <Spinner /> Comparing…
-        </div>
-      )}
+      {(state.status === 'idle' || state.status === 'loading') && <LoadingState>Comparing…</LoadingState>}
 
       {state.status === 'error' && (
         <Alert tone="error" title="Comparison failed">

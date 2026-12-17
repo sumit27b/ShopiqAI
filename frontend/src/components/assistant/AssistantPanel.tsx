@@ -25,6 +25,9 @@ export interface AssistantPanelProps {
 const UNAVAILABLE = 'Assistant unavailable, try again.';
 const ANY_CATEGORY = '';
 
+const inputClass =
+  'h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/25';
+
 /**
  * Chat panel for buying questions and catalogue lookups. Replies stream in; tool calls and sources
  * appear as they happen. If the assistant fails, the user's text goes back in the input so nothing is lost.
@@ -67,8 +70,11 @@ export function AssistantPanel({ send = streamAssistant, categories = [], onClos
   }
 
   return (
-    <section aria-labelledby="assistant-heading" className="flex h-full flex-col gap-3">
-      <header className="flex items-center justify-between">
+    <section
+      aria-labelledby="assistant-heading"
+      className="flex min-h-0 flex-1 flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+    >
+      <header className="flex items-center justify-between gap-3">
         <h2 id="assistant-heading" className="text-base font-semibold text-slate-900">
           Buying assistant
         </h2>
@@ -79,9 +85,9 @@ export function AssistantPanel({ send = streamAssistant, categories = [], onClos
         )}
       </header>
 
-      <div className="flex-1 space-y-3 overflow-y-auto rounded-xl bg-white p-3 ring-1 ring-slate-200" aria-live="polite">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1" aria-live="polite">
         {messages.length === 0 ? (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm leading-6 text-slate-600">
             Ask about buying terms, like "What does a value score mean?", or about the catalogue, like "Find products under ₹3,000".
           </p>
         ) : (
@@ -111,7 +117,7 @@ export function AssistantPanel({ send = streamAssistant, categories = [], onClos
           onChange={(e) => setInput(e.target.value)}
           maxLength={1000}
           placeholder="Ask a buying question"
-          className="min-w-0 flex-1 rounded-lg border-0 px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-indigo-500"
+          className={inputClass}
         />
         <Button type="submit" loading={busy} disabled={input.trim() === ''}>
           Send

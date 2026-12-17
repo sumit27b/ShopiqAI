@@ -17,6 +17,12 @@ function minimumLabel(attribute: AttributeDef): string {
   return `${attribute.label}, minimum${attribute.unit ? ` (${attribute.unit})` : ''}`;
 }
 
+/** A tick presented as a bordered chip; the chip itself shows the checked state, not only the tick. */
+const chipClass =
+  'inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 transition-colors hover:bg-slate-50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-900';
+
+const checkboxClass = 'size-4 shrink-0 rounded border-slate-300 accent-indigo-600';
+
 /**
  * Category, budget, ranking priorities and optional requirements for a one-item basket. The priorities
  * and requirement fields come from the chosen category: a "must have" tick for each FLAG attribute and a
@@ -91,7 +97,7 @@ export function BasketForm({ categories, loading = false, onSubmit }: BasketForm
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5" aria-label="Build a basket">
+    <form onSubmit={handleSubmit} className="space-y-6" aria-label="Build a basket">
       <div className="grid gap-4 sm:grid-cols-2">
         {categories.length > 1 && (
           <SelectField
@@ -114,12 +120,12 @@ export function BasketForm({ categories, loading = false, onSubmit }: BasketForm
 
       <fieldset>
         <legend className="text-sm font-medium text-slate-700">What matters most (ranks the options)</legend>
-        <div className="mt-2 flex flex-wrap gap-3">
+        <div className="mt-2.5 flex flex-wrap gap-2">
           {category.priorities.map((priority) => (
-            <label key={priority.key} className="inline-flex items-center gap-2 text-sm text-slate-700">
+            <label key={priority.key} className={chipClass}>
               <input
                 type="checkbox"
-                className="size-4 rounded border-slate-300 text-indigo-600 focus-visible:outline-2 focus-visible:outline-indigo-500"
+                className={checkboxClass}
                 checked={priorities.includes(priority.key)}
                 onChange={() => togglePriority(priority.key)}
               />
@@ -127,24 +133,24 @@ export function BasketForm({ categories, loading = false, onSubmit }: BasketForm
             </label>
           ))}
         </div>
-        <p className="mt-2 text-xs text-slate-500">Leave all unticked to use the defaults: {defaultLabels}.</p>
+        <p className="mt-2.5 text-xs text-slate-600">Leave all unticked to use the defaults: {defaultLabels}.</p>
       </fieldset>
 
       {requirements.length > 0 && (
         <fieldset>
           <legend className="text-sm font-medium text-slate-700">Requirements (optional)</legend>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-600">
             A ticked item must have the feature. Products that do not confirm it, or have no value for a minimum, are excluded.
           </p>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <div className="mt-3 grid items-start gap-4 sm:grid-cols-2">
             {requirements.map((attribute) => {
               const input = requirementInputs[attribute.key];
               if (attribute.kind === 'FLAG') {
                 return (
-                  <label key={attribute.key} className="inline-flex items-center gap-2 text-sm text-slate-700">
+                  <label key={attribute.key} className={chipClass}>
                     <input
                       type="checkbox"
-                      className="size-4 rounded border-slate-300 text-indigo-600 focus-visible:outline-2 focus-visible:outline-indigo-500"
+                      className={checkboxClass}
                       checked={input === true}
                       onChange={(e) => setRequirement(attribute.key, e.target.checked)}
                     />
@@ -167,9 +173,11 @@ export function BasketForm({ categories, loading = false, onSubmit }: BasketForm
         </fieldset>
       )}
 
-      <Button type="submit" loading={loading}>
-        Build basket
-      </Button>
+      <div>
+        <Button type="submit" loading={loading}>
+          Build basket
+        </Button>
+      </div>
     </form>
   );
 }

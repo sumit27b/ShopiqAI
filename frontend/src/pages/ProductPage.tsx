@@ -5,7 +5,7 @@ import {
   ReviewInsightsPanel,
   ScoreBreakdown,
 } from '../components/product';
-import { Alert, Button, Card, SourceBadge, Spinner } from '../components/ui';
+import { Alert, Button, Card, LoadingState, SourceBadge } from '../components/ui';
 import { useCategories } from '../hooks/CategoriesContext';
 import { MAX_COMPARE, useCompareSelection } from '../hooks/CompareSelection';
 import { useAsync } from '../hooks/useAsync';
@@ -20,6 +20,10 @@ function parsePriorities(text: string | null): string[] {
     .filter((item) => item !== '');
 }
 
+/** Text link for back-navigation: quiet at rest, clearly underlined on hover and focus. */
+const textLinkClass =
+  'inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 underline-offset-4 hover:text-indigo-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600';
+
 /** One product in full: price and sources, the explainable score, every listing and review themes. */
 export function ProductPage() {
   const { id = '' } = useParams();
@@ -31,11 +35,7 @@ export function ProductPage() {
   const { isSelected, toggle, limitReached } = useCompareSelection();
 
   if (state.status === 'idle' || state.status === 'loading') {
-    return (
-      <div className="flex items-center gap-3 text-sm text-slate-600">
-        <Spinner /> Loading product…
-      </div>
-    );
+    return <LoadingState>Loading product…</LoadingState>;
   }
 
   if (state.status === 'error') {
@@ -44,7 +44,7 @@ export function ProductPage() {
         <Alert tone="error" title="Product unavailable">
           {state.error}
         </Alert>
-        <Link to="/" className="text-sm font-medium text-indigo-700 hover:text-indigo-500">
+        <Link to="/" className={textLinkClass}>
           Back to search
         </Link>
       </div>
@@ -60,20 +60,20 @@ export function ProductPage() {
   return (
     <div className="space-y-6">
       <nav aria-label="Breadcrumb">
-        <Link to="/" className="text-sm font-medium text-indigo-700 hover:text-indigo-500">
-          ← Back to search
+        <Link to="/" className={textLinkClass}>
+          <span aria-hidden="true">←</span> Back to search
         </Link>
       </nav>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 space-y-6">
           <Card>
             <header className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{product.brand}</p>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900">{product.displayName}</h1>
-                <p className="mt-2 text-3xl font-bold tabular-nums">{formatINR(bestListing.price)}</p>
-                <div className="mt-1">
+                <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-slate-900">{product.displayName}</h1>
+                <p className="mt-3 text-3xl font-semibold tabular-nums text-slate-900">{formatINR(bestListing.price)}</p>
+                <div className="mt-2">
                   <SourceBadge label={bestListing.sourceLabel} retrievedAt={bestListing.retrievedAt} />
                 </div>
               </div>
@@ -86,7 +86,7 @@ export function ProductPage() {
               </Button>
             </header>
             {!selected && limitReached && (
-              <p className="mt-3 text-xs text-slate-500">
+              <p className="mt-3 text-xs text-slate-600">
                 You can compare up to {MAX_COMPARE} products. Remove one to add this.
               </p>
             )}
@@ -100,19 +100,19 @@ export function ProductPage() {
 
           <Card>
             <h2 className="text-base font-semibold text-slate-900">Listings within your budget</h2>
-            <div className="mt-2">
+            <div className="mt-3">
               <ListingList listings={listings} />
             </div>
           </Card>
         </div>
 
-        <aside aria-label="Specifications">
+        <aside aria-label="Specifications" className="self-start lg:sticky lg:top-20">
           <Card>
             <h2 className="text-base font-semibold text-slate-900">Specifications</h2>
             {hasCategory ? (
               <dl className="mt-3 divide-y divide-slate-100 text-sm">
                 {specRows.map((row) => (
-                  <div key={row.key} className="flex justify-between gap-4 py-2">
+                  <div key={row.key} className="flex justify-between gap-4 py-2.5">
                     <dt className="text-slate-600">{row.label}</dt>
                     <dd className="text-right font-medium text-slate-900">{row.values[0]}</dd>
                   </div>

@@ -45,6 +45,10 @@ Values in the table are defaults. Required values have no default.
 | `LIVE_SOURCE_ENABLED` | `false` | Turns on the optional live listing source. |
 | `LIVE_SOURCE_NAME` | `live` | Label shown on live listings. |
 | `LIVE_SOURCE_BASE_URL` | empty | Base URL of the live source, required when it is enabled. |
+| `LIVE_SOURCE_PROVIDER` | `http` | `http` for a plain JSON listings API, or `serper` for the Serper Google Shopping API. |
+| `LIVE_SOURCE_API_KEY` | empty | Key for the `serper` provider. Never commit it. |
+
+**Live source (optional).** Two providers exist. `http` reads `GET {LIVE_SOURCE_BASE_URL}/listings`. `serper` calls the Serper Google Shopping API with a fixed request: India (`gl=in`), English (`hl=en`) and shopping results. Serper bills in credits (2 credits were reported for a 10-result search), and its terms describe its data as web-scraped without a rule for non-commercial use. Use `serper` for local demos only, and do not publish its results.
 
 Other settings, such as retrieval top-k and similarity threshold, the session limits, the duplicate-title threshold and
 CORS origins, live in `src/main/resources/application.yml` under `app.*`. The value-score weights (40, 30, 20, 10) are
@@ -131,7 +135,7 @@ The code is split so that pure logic has no Spring imports:
 | `knowledge/` | Markdown chunker, local embedding model, retriever, ingestion | Mixed, at the edges |
 | `assistant/` | Grounded assistant, session store, the `LlmClient` seam | Spring AI behind `LlmClient` only |
 | `catalog/` | JPA entities, repositories, seeding, CSV import | Yes |
-| `sources/` | Source adapters: sample catalogue and optional live HTTP source | Yes |
+| `sources/` | Source adapters: sample catalogue and the optional live source (HTTP or Serper) | Yes |
 | `mcp/` | The four MCP tools | Yes |
 | `web/` | REST controllers, including `CategoryController`, and the exception handler | Yes |
 | `config/` | Properties, bean wiring, and the categories file loader | Yes |
@@ -166,7 +170,7 @@ Tests need no database, network or model key.
 - **Retrieval margin is narrow.** The similarity threshold (0.18) separates unsupported from answerable questions by a
   small margin. Any change to chunking, the embedding model or the threshold must re-run the retrieval evaluation.
 - **Live model tool calling is not verified.** Offline mode is the tested path.
-- **Live source** is disabled by default. Its listings have no category in the API, so they are assigned the default
+- **Live source** is disabled by default. Listings from either provider carry no category in the source, so they are assigned the default
   category and carry no attributes. When it fails, the search still returns the sample results and names the failed source.
 - **Review themes are fixed and headphone-flavoured.** The lexicon (battery, comfort, sound, build quality, connectivity)
   is not per category.

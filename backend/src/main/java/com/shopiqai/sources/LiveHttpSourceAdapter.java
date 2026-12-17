@@ -2,7 +2,7 @@ package com.shopiqai.sources;
 
 import com.shopiqai.config.AppProperties;
 import com.shopiqai.domain.CategoryRegistry;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -22,7 +22,7 @@ import java.util.Map;
  * from configuration; failures propagate as exceptions and the caller turns them into a warning.
  */
 @Component
-@ConditionalOnProperty(prefix = "app.live-source", name = "enabled", havingValue = "true")
+@ConditionalOnExpression("'${app.live-source.enabled:false}' == 'true' and '${app.live-source.provider:http}' == 'http'")
 public class LiveHttpSourceAdapter implements ProductSourceAdapter {
 
     /** JSON shape returned by the live source. */
