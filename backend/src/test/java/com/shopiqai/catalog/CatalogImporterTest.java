@@ -6,6 +6,8 @@ import com.shopiqai.catalog.entity.ProductEntity;
 import com.shopiqai.catalog.repository.MatchFlagRepository;
 import com.shopiqai.catalog.repository.ProductRepository;
 import com.shopiqai.config.AppProperties;
+import com.shopiqai.config.CategoryFileLoader;
+import com.shopiqai.domain.CategoryRegistry;
 import com.shopiqai.matching.ProductMatcher;
 import com.shopiqai.sources.RawListing;
 import com.shopiqai.sources.SampleCatalogAdapter;
@@ -17,8 +19,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static com.shopiqai.support.Fixtures.NOW;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -46,8 +50,12 @@ class CatalogImporterTest {
     }
 
     private static RawListing row(String id, String brand, String model, String title, String price) {
-        return new RawListing(id, brand, model, title, new BigDecimal(price), "INR", NOW,
-                com.shopiqai.domain.HeadphoneSpecs.empty());
+        return inCategory("headphones", id, brand, model, title, price);
+    }
+
+    private static RawListing inCategory(String category, String id, String brand, String model, String title,
+                                         String price) {
+        return new RawListing(id, category, brand, model, title, new BigDecimal(price), "INR", NOW, Map.of());
     }
 
     @Test
@@ -61,6 +69,7 @@ class CatalogImporterTest {
 
         assertThat(saved).hasSize(1);
         assertThat(saved.get(0).getListings()).hasSize(2);
+        assertThat(saved.get(0).getCategory()).isEqualTo("headphones");
     }
 
     @Test
@@ -77,6 +86,19 @@ class CatalogImporterTest {
         ArgumentCaptor<MatchFlagEntity> flag = ArgumentCaptor.forClass(MatchFlagEntity.class);
         verify(flags).save(flag.capture());
         assertThat(flag.getValue().getReason()).contains("kept separate");
+    }
+
+    @Test
+    void sameBrandAndModelInTwoCategoriesIsNeverMerged() {
+        var importer = importer();
+
+        importer.importSample(List.of(
+                row("SP-001", "Sonaro", "Pulse X3", "Sonaro Pulse X3 Wireless ANC Headphones", "4999"),
+                inCategory("speakers", "SK-001", "Sonaro", "Pulse X3", "Sonaro Pulse X3 Speaker", "2999")),
+                List.of());
+
+        assertThat(saved).hasSize(2);
+        assertThat(saved).extracting(ProductEntity::getCategory).containsExactly("headphones", "speakers");
     }
 
     @Test
@@ -105,13 +127,16 @@ class CatalogImporterTest {
     @Test
     void sampleDataFilesLoadAndMatchTheDocumentedShape() {
         var props = new AppProperties("../data", null, null, null, null, null, null);
-        var adapter = new SampleCatalogAdapter(props);
+        CategoryRegistry categories = CategoryFileLoader.load(Path.of("../data/categories.json"));
+        var adapter = new SampleCatalogAdapter(props, categories);
 
         List<RawListing> rows = adapter.fetch("");
         List<SampleReview> reviews = adapter.readReviews();
 
         assertThat(rows).isNotEmpty();
         assertThat(rows).allSatisfy(r -> assertThat(r.currency()).isEqualTo("INR"));
+        assertThat(rows).allSatisfy(r -> assertThat(r.category()).isEqualTo("headphones"));
+        assertThat(rows.get(0).attributes()).containsEntry("battery_hours", 40.0).containsEntry("anc", true);
         assertThat(reviews).isNotEmpty();
         assertThat(reviews).allSatisfy(r -> assertThat(r.rating()).isBetween(1, 5));
     }

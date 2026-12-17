@@ -1,28 +1,24 @@
 package com.shopiqai.knowledge;
 
+import com.shopiqai.config.AppProperties;
 import com.shopiqai.knowledge.KnowledgeRetriever.Evidence;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
 import org.springframework.ai.vectorstore.VectorStore;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
-import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Offline retrieval evaluation over the real knowledge-base files. Every answerable question must
- * retrieve a chunk from the guide that answers it (with a citation), and every unsupported question
- * must return no evidence so the assistant can say "not covered". Needs no model, key or database.
+ * Offline retrieval evaluation over the real knowledge-base files, ingested by the real ingestion service.
+ * Every answerable question must retrieve a chunk from the guide that answers it (with a citation), and every
+ * unsupported question must return no evidence so the assistant can say "not covered". Needs no model, key or
+ * database.
  */
 class KnowledgeRetrievalEvalTest {
 
@@ -51,29 +47,12 @@ class KnowledgeRetrievalEvalTest {
     private static KnowledgeRetriever retriever;
 
     @BeforeAll
-    static void ingestRealKnowledgeBase() throws IOException {
-        var model = new LocalHashingEmbeddingModel(1536);
-        VectorStore store = SimpleVectorStore.builder(model).build();
-        Path dir = Path.of("../data/knowledge");
-        assertThat(dir).isDirectory();
+    static void ingestRealKnowledgeBase() {
+        VectorStore store = SimpleVectorStore.builder(new LocalHashingEmbeddingModel(1536)).build();
+        var properties = new AppProperties("../data", null, null, null, null, null, null);
+        assertThat(Path.of("../data/knowledge")).isDirectory();
 
-        List<Document> documents = new ArrayList<>();
-        try (Stream<Path> files = Files.list(dir)) {
-            for (Path file : files.filter(p -> p.toString().endsWith(".md")).sorted().toList()) {
-                String name = file.getFileName().toString();
-                String docId = name.substring(0, name.length() - 3);
-                String markdown = Files.readString(file, StandardCharsets.UTF_8);
-                for (KnowledgeChunk chunk : MarkdownChunker.chunk(docId, "knowledge/" + name, markdown)) {
-                    documents.add(new Document(
-                            UUID.nameUUIDFromBytes((docId + "#" + chunk.index()).getBytes(StandardCharsets.UTF_8))
-                                    .toString(),
-                            chunk.text(),
-                            Map.of("doc_id", docId, "doc_title", chunk.docTitle(),
-                                    "source_path", chunk.sourcePath(), "section", chunk.section())));
-                }
-            }
-        }
-        store.add(documents);
+        new KnowledgeIngestionService(store, properties).ingestAll();
         retriever = new KnowledgeRetriever(store, 4, 0.18);
     }
 
@@ -82,7 +61,7 @@ class KnowledgeRetrievalEvalTest {
         List<String> failures = new ArrayList<>();
         int passed = 0;
         for (var entry : ANSWERABLE.entrySet()) {
-            List<Evidence> evidence = retriever.retrieve(entry.getKey());
+            List<Evidence> evidence = retriever.retrieve(entry.getKey(), null);
             boolean cited = evidence.stream().anyMatch(e -> e.sourcePath().contains(entry.getValue()));
             if (cited) {
                 passed++;
@@ -97,7 +76,7 @@ class KnowledgeRetrievalEvalTest {
     @Test
     void unsupportedQuestionsReturnNoEvidence() {
         for (String question : UNSUPPORTED) {
-            assertThat(retriever.retrieve(question))
+            assertThat(retriever.retrieve(question, null))
                     .as("evidence for unsupported question: %s", question)
                     .isEmpty();
         }
@@ -105,13 +84,13 @@ class KnowledgeRetrievalEvalTest {
 
     @Test
     void evidenceCarriesTitleSectionAndSourcePath() {
-        List<Evidence> evidence = retriever.retrieve("What does ANC mean for travel?");
+        List<Evidence> evidence = retriever.retrieve("What does ANC mean for travel?", null);
 
         assertThat(evidence).isNotEmpty();
         Evidence top = evidence.get(0);
         assertThat(top.docTitle()).isNotBlank();
         assertThat(top.section()).isNotBlank();
-        assertThat(top.sourcePath()).startsWith("knowledge/");
+        assertThat(top.sourcePath()).startsWith("knowledge/headphones/");
         assertThat(top.score()).isPositive();
     }
 }
