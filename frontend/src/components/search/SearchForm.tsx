@@ -1,0 +1,89 @@
+import { type FormEvent, useState } from 'react';
+import type { Category } from '../../api/types';
+import { defaultCategory, findCategory } from '../../lib/categories';
+import { Button, SelectField, TextField } from '../ui';
+
+export interface SearchFormProps {
+  categories: Category[];
+  initialQuery?: string;
+  initialBudget?: string;
+  /** Category to start with. A missing or unknown key starts with the first category. */
+  initialCategory?: string;
+  loading?: boolean;
+  onSubmit: (query: string, budget: number | undefined, category: string) => void;
+}
+
+/**
+ * Free-text request, an optional budget and, when there is more than one category, the category to
+ * search. Validates the budget before submitting, so a typo never reaches the backend as a wrong number.
+ */
+export function SearchForm({
+  categories,
+  initialQuery = '',
+  initialBudget = '',
+  initialCategory,
+  loading = false,
+  onSubmit,
+}: SearchFormProps) {
+  const [query, setQuery] = useState(initialQuery);
+  const [budgetText, setBudgetText] = useState(initialBudget);
+  const [categoryKey, setCategoryKey] = useState(() => (findCategory(categories, initialCategory) ?? defaultCategory(categories)).key);
+  const [budgetError, setBudgetError] = useState<string | undefined>();
+  const showCategory = categories.length > 1;
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = budgetText.replace(/[₹,\s]/g, '');
+    if (trimmed === '') {
+      setBudgetError(undefined);
+      onSubmit(query.trim(), undefined, categoryKey);
+      return;
+    }
+    const value = Number(trimmed);
+    if (!Number.isFinite(value) || value <= 0) {
+      setBudgetError('Enter a budget in rupees, for example 5000.');
+      return;
+    }
+    setBudgetError(undefined);
+    onSubmit(query.trim(), value, categoryKey);
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className={`grid gap-4 md:items-end ${showCategory ? 'md:grid-cols-[1fr_11rem_10rem_auto]' : 'md:grid-cols-[1fr_12rem_auto]'}`}
+      aria-label="Search products"
+    >
+      <TextField
+        label="What do you need?"
+        name="query"
+        placeholder="e.g. headphones under ₹5,000 for travel with long battery life"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        maxLength={300}
+      />
+      {showCategory && (
+        <SelectField
+          label="Category"
+          name="category"
+          value={categoryKey}
+          onChange={(e) => setCategoryKey(e.target.value)}
+          options={categories.map((category) => ({ value: category.key, label: category.label }))}
+        />
+      )}
+      <TextField
+        label="Budget (INR)"
+        name="budget"
+        inputMode="numeric"
+        placeholder="5000"
+        value={budgetText}
+        onChange={(e) => setBudgetText(e.target.value)}
+        hint="Optional. Leave blank to use a budget from your text, if any."
+        error={budgetError}
+      />
+      <Button type="submit" loading={loading} size="md" className="h-10">
+        Search
+      </Button>
+    </form>
+  );
+}

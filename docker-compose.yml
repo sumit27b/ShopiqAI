@@ -1,0 +1,22 @@
+# Local PostgreSQL with the pgvector extension. Data lives in a named volume:
+# `docker compose down -v` deletes it (the PRD's retention rule).
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: shopiqai-db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-shopiqai}
+      POSTGRES_USER: ${DB_USERNAME:-shopiqai}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env (see .env.example)}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - shopiqai-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-shopiqai} -d ${DB_NAME:-shopiqai}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  shopiqai-pgdata:

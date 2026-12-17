@@ -1,0 +1,71 @@
+import type { Category, ScoredProduct } from '../../api/types';
+import { attributeRows } from '../../lib/attributes';
+import { formatINR } from '../../lib/format';
+import { SourceBadge } from '../ui';
+
+/**
+ * Side-by-side view of two or three products: price with source, the score and each factor, then the
+ * specification rows defined by the products' categories. Each row is a real table row so screen
+ * readers can navigate it.
+ */
+export function ComparisonTable({ products, categories }: { products: ScoredProduct[]; categories: Category[] }) {
+  const factorNames = [...new Set(products.flatMap((product) => product.score.factors.map((factor) => factor.name)))];
+  const specs = attributeRows(products, categories);
+
+  return (
+    <div className="overflow-x-auto rounded-xl bg-white ring-1 ring-slate-200">
+      <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
+        <caption className="sr-only">Comparison of {products.length} products</caption>
+        <thead>
+          <tr className="border-b border-slate-200 bg-slate-50">
+            <th scope="col" className="px-4 py-3 font-semibold text-slate-700">Product</th>
+            {products.map((p) => (
+              <th scope="col" key={p.id} className="px-4 py-3 font-semibold text-slate-900">
+                {p.displayName}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          <tr>
+            <th scope="row" className="px-4 py-3 font-medium text-slate-700">Best price</th>
+            {products.map((p) => (
+              <td key={p.id} className="px-4 py-3 align-top">
+                <p className="font-semibold tabular-nums">{formatINR(p.bestListing.price)}</p>
+                <div className="mt-1"><SourceBadge label={p.bestListing.sourceLabel} retrievedAt={p.bestListing.retrievedAt} /></div>
+              </td>
+            ))}
+          </tr>
+          <tr>
+            <th scope="row" className="px-4 py-3 font-medium text-slate-700">Value score</th>
+            {products.map((p) => (
+              <td key={p.id} className="px-4 py-3 font-bold tabular-nums">{p.score.total} / 100</td>
+            ))}
+          </tr>
+          {factorNames.map((name) => (
+            <tr key={name}>
+              <th scope="row" className="px-4 py-3 font-medium text-slate-700">{name}</th>
+              {products.map((p) => {
+                const factor = p.score.factors.find((item) => item.name === name);
+                return (
+                  <td key={p.id} className="px-4 py-3 tabular-nums text-slate-700">
+                    {factor?.score ?? '—'}
+                    <span className="block text-xs text-slate-500">{factor?.explanation}</span>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+          {specs.map((row) => (
+            <tr key={row.key}>
+              <th scope="row" className="px-4 py-3 font-medium text-slate-700">{row.label}</th>
+              {row.values.map((value, index) => (
+                <td key={products[index]?.id ?? index} className="px-4 py-3 text-slate-800">{value}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

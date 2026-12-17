@@ -1,0 +1,89 @@
+package com.shopiqai.web;
+
+import com.shopiqai.assistant.AssistantEvent;
+import com.shopiqai.assistant.AssistantService;
+import com.shopiqai.config.AppProperties;
+import com.shopiqai.domain.CategoryRegistry;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import java.io.IOException;
+import java.util.regex.Pattern;
+
+/**
+ * Streams an assistant reply over Server-Sent Events. Events: {@code citations}, {@code tool},
+ * {@code token}, {@code error}, {@code done}.
+ */
+@RestController
+@RequestMapping("/api/assistant")
+public class AssistantController {
+
+    private static final Logger log = LoggerFactory.getLogger(AssistantController.class);
+    private static final Pattern SESSION_ID = Pattern.compile("[A-Za-z0-9-]{8,64}");
+    private static final long STREAM_TIMEOUT_MS = 120_000L;
+
+    /** @param category optional category key; omitted means detect from the message */
+    public record MessageRequest(String message, String category) {}
+
+    private final AssistantService assistant;
+    private final AppProperties properties;
+    private final CategoryRegistry categories;
+
+    public AssistantController(AssistantService assistant, AppProperties properties, CategoryRegistry categories) {
+        this.assistant = assistant;
+        this.properties = properties;
+        this.categories = categories;
+    }
+
+    @PostMapping(value = "/messages", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter message(@RequestHeader(name = "X-Session-Id", required = false) String sessionId,
+                              @RequestBody MessageRequest request) {
+        if (sessionId == null || !SESSION_ID.matcher(sessionId).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "X-Session-Id header is required");
+        }
+        if (request == null || request.message() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "message is required");
+        }
+        if (request.message().length() > properties.assistant().maxMessageChars()) {
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "message is too long");
+        }
+        // Checked here, before the stream opens, so an unknown category is a 400 rather than an error event.
+        if (request.category() != null && !request.category().isBlank()) {
+            categories.require(request.category().trim());
+        }
+
+        SseEmitter emitter = new SseEmitter(STREAM_TIMEOUT_MS);
+        Thread.ofVirtual().name("assistant-" + sessionId).start(() -> {
+            try {
+                assistant.chat(sessionId, request.message(), request.category(), event -> send(emitter, event));
+                emitter.complete();
+            } catch (RuntimeException e) {
+                log.warn("Assistant stream ended with {}", e.getClass().getSimpleName());
+                emitter.completeWithError(e);
+            }
+        });
+        return emitter;
+    }
+
+    private static void send(SseEmitter emitter, AssistantEvent event) {
+        try {
+            synchronized (emitter) {
+                emitter.send(SseEmitter.event()
+                        .name(event.eventName())
+                        .data(event, MediaType.APPLICATION_JSON));
+            }
+        } catch (IOException e) {
+            // The client went away; the assistant will finish its work without a listener.
+            log.debug("SSE client disconnected");
+        }
+    }
+}

@@ -1,0 +1,93 @@
+# ShopIQ AI backend settings.
+# Every secret or machine-specific value is read from an environment variable (see .env.example).
+# Defaults work for local development with the Docker Compose database.
+
+spring:
+  application:
+    name: shopiqai-backend
+  datasource:
+    # Built from DB_PORT/DB_NAME so the same .env works for the backend and Docker Compose. DB_URL overrides all.
+    url: ${DB_URL:jdbc:postgresql://localhost:${DB_PORT:5432}/${DB_NAME:shopiqai}}
+    username: ${DB_USERNAME:shopiqai}
+    password: ${DB_PASSWORD}  # required: no default password in code; set it from .env
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  threads:
+    virtual:
+      enabled: true
+  ai:
+    model:
+      # "none" disables the chat model: the assistant runs in offline mode with guide excerpts only.
+      # Set AI_CHAT_PROVIDER=openai and OPENAI_API_KEY to enable the language model.
+      chat: ${AI_CHAT_PROVIDER:none}
+      # "local" is the offline hashing model (no key). "openai" uses an OpenAI-compatible embedding API.
+      embedding: ${AI_EMBEDDING_PROVIDER:local}
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+      chat:
+        options:
+          model: ${AI_CHAT_MODEL:gpt-4o-mini}
+          temperature: 0.2
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: ${EMBEDDING_DIMENSIONS:1536}
+        distance-type: COSINE_DISTANCE
+    mcp:
+      server:
+        name: shopiqai-catalog
+        version: 0.1.0
+        protocol: STREAMABLE
+        streamable-http:
+          mcp-endpoint: /mcp
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.shopiqai: INFO
+
+app:
+  # Folder holding products.csv, reviews.csv and knowledge/*.md. Relative paths resolve from the backend folder.
+  data-dir: ${APP_DATA_DIR:../data}
+  catalog:
+    seed-on-startup: true
+    # Minimum title similarity (0 to 1) before two listings with the same brand and model are merged.
+    title-similarity-threshold: 0.5
+  knowledge:
+    ingest-on-startup: true
+    top-k: 4
+    # Chunks below this cosine similarity are not evidence; the assistant then says "not covered".
+    min-similarity: 0.18
+  embedding:
+    provider: ${AI_EMBEDDING_PROVIDER:local}
+    dimensions: ${EMBEDDING_DIMENSIONS:1536}
+  live-source:
+    # Off by default: the PRD leaves the live source open until a permitted API is confirmed (D2).
+    enabled: ${LIVE_SOURCE_ENABLED:false}
+    name: ${LIVE_SOURCE_NAME:live}
+    base-url: ${LIVE_SOURCE_BASE_URL:}
+    connect-timeout: 2s
+    read-timeout: 3s
+  assistant:
+    max-requests-per-session: 40
+    history-window: 6
+    max-output-tokens: 500
+    max-message-chars: 1000
+    max-sessions: 500
+  cors:
+    allowed-origins:
+      - http://localhost:5173
+      - http://127.0.0.1:5173

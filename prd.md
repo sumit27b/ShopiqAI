@@ -1,6 +1,6 @@
 # ShopIQ AI — Product Requirements (PRD)
 
-> **ShopIQ AI** helps **a budget-conscious shopper buying headphones** do **one job: pick the right pair within a budget and understand the trade-offs**. They **type a request in plain language with a budget (for example, "headphones under ₹5,000 for travel, long battery life and comfort")**, the app **finds matching products from a sample catalogue and one optional live source, scores them with deterministic Java logic, summarises review themes, answers buying questions from a cited knowledge base, and builds a basket within budget**, and they get **a ranked shortlist with explanations, citations, and a basket total that never exceeds the budget**. It is done when **the demo scenario in section 6 runs end to end on a fresh clone with the README steps alone**.
+> **ShopIQ AI** helps **a budget-conscious shopper buying a product in any category** do **one job: pick the right product within a budget and understand the trade-offs**. Headphones are the sample category. They **type a request in plain language with a budget (for example, "headphones under ₹5,000 for travel, long battery life and comfort")**, the app **finds matching products from a sample catalogue and one optional live source, scores them with deterministic Java logic, summarises review themes, answers buying questions from a cited knowledge base, and builds a basket within budget**, and they get **a ranked shortlist with explanations, citations, and a basket total that never exceeds the budget**. It is done when **the demo scenario in section 6 runs end to end on a fresh clone with the README steps alone**.
 
 **Written for:** the capstone student, as the working scope document to build from.
 
@@ -8,11 +8,11 @@
 
 ## 1. Problem
 
-Price-comparison tools show the cheapest listing, not the best fit. The same headphone model appears under slightly different titles on different sellers, spec sheets are hard to compare, and review sentiment is buried in long text. The user wants a decision, not a list.
+Price-comparison tools show the cheapest listing, not the best fit. The same product model appears under slightly different titles on different sellers, spec sheets are hard to compare, and review sentiment is buried in long text. The user wants a decision, not a list.
 
 ## 2. Users and happy path
 
-**User:** one shopper, no login, buying headphones for one stated use case.
+**User:** one shopper, no login, buying a product for one stated use case.
 
 **Happy path:**
 1. The user enters a request and budget on the search page.
@@ -26,7 +26,7 @@ Price-comparison tools show the cheapest listing, not the best fit. The same hea
 
 | ID | Requirement |
 |---|---|
-| FR-1 | Search headphones by free-text query and optional budget (INR). Results show source label and retrieval time. |
+| FR-1 | Search products by free-text query, optional category and optional budget (INR). Results show source label and retrieval time. |
 | FR-2 | Load a curated sample catalogue (`data/products.csv`) through a `ProductSourceAdapter`. Sample rows are labelled "Sample data" everywhere they appear. |
 | FR-3 | One optional live product source behind an adapter, with timeouts. If it fails, search still returns sample results and shows a warning. |
 | FR-4 | Group listings into one canonical product only when brand and model identifiers agree and similarity is above a configurable threshold. Uncertain pairs are flagged for review, never auto-merged. |
@@ -35,7 +35,7 @@ Price-comparison tools show the cheapest listing, not the best fit. The same hea
 | FR-7 | Show review themes (battery, comfort, sound, build quality, connectivity) with positive/negative/neutral proportions and the number of reviews analysed. |
 | FR-8 | Assistant answers buying and specification questions from a small knowledge base (buying guides, spec glossary, FAQs) via RAG on pgvector. Every knowledge-base claim carries a citation to its source document. |
 | FR-9 | When retrieved evidence is insufficient, the assistant says so instead of guessing. |
-| FR-10 | Basket optimiser: given a budget and one headphone requirement with preferences, pick the best eligible item within budget using a greedy heuristic. Return items, total, remaining budget, and trade-offs. If nothing fits, name the blocking constraint and suggest a cheaper option. |
+| FR-10 | Basket optimiser: given a budget and one product requirement with priorities, pick the best eligible item within budget using a greedy heuristic. Return items, total, remaining budget, and trade-offs. If nothing fits, name the blocking constraint and suggest a cheaper option. |
 | FR-11 | Expose four read-only MCP tools: `search_products`, `get_product_details`, `compare_products`, `optimise_basket`. The assistant calls these for catalogue facts; it does not compute scores or prices itself. |
 | FR-12 | Ingest knowledge-base documents through `POST /api/admin/ingest` (or a CLI command). |
 
@@ -46,7 +46,6 @@ Price-comparison tools show the cheapest listing, not the best fit. The same hea
 - Live price alerts or real-time price guarantees.
 - Fake-review or review-authenticity detection.
 - Custom model training; multi-agent orchestration.
-- Categories other than headphones.
 - User accounts, roles, SSO, multi-tenancy, admin UI.
 - Persistent chat history (the assistant keeps a bounded in-session window only).
 - Production deployment, scale, or caching infrastructure beyond simple response caching.

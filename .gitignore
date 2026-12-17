@@ -1,0 +1,17 @@
+# Local settings and secrets (PRD: secrets are read from .env only)
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Build output
+backend/target/
+frontend/dist/
+frontend/node_modules/
+frontend/coverage/
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store

@@ -1,0 +1,13 @@
+source_product_id,brand,model,title,price_inr,headphone_type,wireless,anc,battery_hours,weight_grams,foldable,bluetooth_version,retrieved_at
+SP-001,Sonaro,Pulse X3,Sonaro Pulse X3 Wireless ANC Headphones,4999,over-ear,yes,yes,40,245,yes,5.3,2026-12-15T08:00:00Z
+SP-002,Sonaro,Pulse X3,Sonaro Pulse X3 Bluetooth Over-Ear Headset,5299,over-ear,yes,yes,40,245,yes,5.3,2026-12-15T08:00:00Z
+SP-003,Sonaro,Pulse X4,Sonaro Pulse X4 Wireless Headphones,6999,over-ear,yes,yes,50,262,no,5.4,2026-12-15T08:00:00Z
+SP-004,Sonaro,Pulse Mini,Sonaro Pulse Mini Bluetooth On-Ear Headphones,1999,on-ear,yes,no,18,170,yes,5.0,2026-12-15T08:00:00Z
+BF-101,Bassfield,Trail Lite,Bassfield Trail Lite Wireless On-Ear Headphones,2499,on-ear,yes,no,30,190,yes,5.0,2026-12-15T08:00:00Z
+BF-102,Bassfield,Trail Lite,Bassfield Trail Lite Bluetooth Headphones,2799,on-ear,yes,no,30,190,yes,5.0,2026-12-15T08:00:00Z
+BF-103,Bassfield,Boom Pro,Bassfield Boom Pro Wireless ANC Over-Ear Headphones,8499,over-ear,yes,yes,60,320,no,5.3,2026-12-15T08:00:00Z
+VD-201,Veda,Aero 2,Veda Aero 2 True Wireless Earbuds,3499,in-ear,yes,yes,7,,,5.3,2026-12-15T08:00:00Z
+VD-202,Veda,Aero II,Veda Aero II Earbuds,3299,in-ear,yes,yes,7,,,5.2,2026-12-15T08:00:00Z
+TK-301,Trekka,Commute ANC,Trekka Commute ANC Wireless Headphones,3999,over-ear,yes,yes,35,280,yes,5.2,2026-12-15T08:00:00Z
+TK-302,Trekka,Commute ANC,Trekka Commute ANC Bluetooth Over-Ear Headphones,4199,over-ear,yes,yes,35,280,yes,5.2,2026-12-15T08:00:00Z
+QT-401,Quietly,Q1 Studio,Quietly Q1 Studio Wired Over-Ear Headphones,2199,over-ear,no,no,,290,no,,2026-12-15T08:00:00Z

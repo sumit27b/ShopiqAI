@@ -1,0 +1,30 @@
+[
+  {
+    "key": "headphones",
+    "label": "Headphones",
+    "defaultPriorities": ["battery", "comfort"],
+    "attributes": [
+      {"key": "headphone_type", "label": "Type", "kind": "TEXT"},
+      {"key": "wireless", "label": "Wireless", "kind": "FLAG"},
+      {"key": "anc", "label": "Noise cancelling", "kind": "FLAG"},
+      {"key": "battery_hours", "label": "Battery life", "kind": "NUMBER", "unit": "h", "min": 0, "max": 40, "higherIsBetter": true},
+      {"key": "weight_grams", "label": "Weight", "kind": "NUMBER", "unit": "g", "min": 200, "max": 350, "higherIsBetter": false},
+      {"key": "foldable", "label": "Foldable", "kind": "FLAG"},
+      {"key": "bluetooth_version", "label": "Bluetooth version", "kind": "TEXT"}
+    ],
+    "priorities": {
+      "battery": {"label": "Battery life", "words": ["battery", "battery life", "playback"],
+                  "terms": [{"attribute": "battery_hours", "weight": 1}]},
+      "comfort": {"label": "Comfort", "words": ["comfort", "comfortable"],
+                  "terms": [{"attribute": "weight_grams", "weight": 1}]},
+      "anc": {"label": "Noise cancelling", "words": ["anc", "noise cancelling", "noise cancellation", "noise canceling"],
+              "terms": [{"attribute": "anc", "weight": 1}]},
+      "travel": {"label": "Travel", "words": ["travel", "portable", "foldable"],
+                 "terms": [{"attribute": "foldable", "weight": 0.5},
+                           {"attribute": "weight_grams", "weight": 0.3},
+                           {"attribute": "anc", "weight": 0.2}]},
+      "wireless": {"label": "Wireless", "words": ["wireless", "bluetooth"],
+                   "terms": [{"attribute": "wireless", "weight": 1}]}
+    }
+  }
+]
