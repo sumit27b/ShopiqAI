@@ -22,4 +22,13 @@ public interface LlmClient {
      * Errors are signalled through the returned {@link Flux}.
      */
     Flux<String> stream(List<ChatTurn> turns, List<ToolCallback> tools);
+
+    /**
+     * Blocking, non-streaming call that returns the whole reply. Used for short structured tasks such as
+     * reading a shopping request into fields. Errors are thrown to the caller.
+     */
+    default String complete(List<ChatTurn> turns) {
+        List<String> chunks = stream(turns, List.of()).collectList().block();
+        return chunks == null ? "" : String.join("", chunks);
+    }
 }

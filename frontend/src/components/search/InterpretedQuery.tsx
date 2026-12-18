@@ -11,7 +11,13 @@ export function InterpretedQuery({ query, categories }: { query: SearchQuery; ca
   const category = findCategory(categories, query.category);
   const chips: string[] = [];
   if (category) chips.push(`Category: ${category.label}`);
-  if (query.budget !== null) chips.push(`Budget ${formatINR(query.budget)}`);
+  if (query.minBudget !== null && query.budget !== null) {
+    chips.push(`Budget ${formatINR(query.minBudget)} to ${formatINR(query.budget)}`);
+  } else if (query.budget !== null) {
+    chips.push(`Budget ${formatINR(query.budget)}`);
+  } else if (query.minBudget !== null) {
+    chips.push(`Above ${formatINR(query.minBudget)}`);
+  }
   if (query.priorities.length > 0) {
     chips.push(`Priorities: ${query.priorities.map((key) => priorityLabel(category, key)).join(', ')}`);
   }

@@ -1,6 +1,7 @@
 import { API_BASE_URL, ApiError, getJson, postJson, query } from './client';
 import { createSseParser, toAssistantEvent } from './sse';
 import type {
+  AiSearchResponse,
   AssistantEvent,
   AssistantRequest,
   BasketRequest,
@@ -32,6 +33,13 @@ export function getCategories(): Promise<Category[]> {
 export function search(request: SearchRequest): Promise<SearchResponse> {
   return getJson<SearchResponse>(
     `/api/search${query({ query: request.text, budget: request.budget, category: request.category })}`,
+  );
+}
+
+/** AI-assisted search. The same results as `search`, with the request read and summarised by the model when one is configured. */
+export function aiSearch(request: SearchRequest): Promise<AiSearchResponse> {
+  return getJson<AiSearchResponse>(
+    `/api/ai/search${query({ query: request.text, budget: request.budget, category: request.category })}`,
   );
 }
 
