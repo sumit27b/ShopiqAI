@@ -32,35 +32,90 @@ public class SearchQueryParser {
             "(?<![\\w-])(?:₹|rs\\.?\\s*|inr\\s*)?(\\d{1,3}(?:,\\d{2,3})+|\\d+)(\\s*k)?(?![\\w-])",
             Pattern.CASE_INSENSITIVE);
 
+    private static final String CURRENCY = "(?:₹|rs\\.?\\s*|inr\\s*)?";
+    private static final String NUMBER = "(\\d{1,3}(?:,\\d{2,3})+|\\d+)(\\s*k)?";
+
+    /** A range such as "2000-4000", "2000 to 4000", "between 2000 and 4000" or "betn 2000-4000". */
+    private static final Pattern RANGE = Pattern.compile(
+            "(?<![\\w-])(?:between|betn|btw|from)?\\s*" + CURRENCY + NUMBER
+                    + "\\s*(?:-|–|to|and|till|upto)\\s*" + CURRENCY + NUMBER + "(?![\\w-])",
+            Pattern.CASE_INSENSITIVE);
+
+    /** "above 2000", "over ₹2,000", "at least 2000", "min 2000": sets a lower bound. */
+    private static final Pattern MIN_KEYWORD = Pattern.compile(
+            "(?<![\\w-])(?:above|over|more than|at least|minimum|min|starting at)\\s*" + CURRENCY + NUMBER
+                    + "(?![\\w-])",
+            Pattern.CASE_INSENSITIVE);
+
     private static final long MIN_BUDGET = 100;
     private static final long MAX_BUDGET = 10_000_000;
+
+    /** Price bounds found in the text. Either side may be {@code null}. */
+    record PriceRange(BigDecimal min, BigDecimal max) {
+    }
 
     public SearchQuery parse(String text, Category category, Collection<String> knownBrands) {
         String raw = text == null ? "" : text.trim();
         String lower = raw.toLowerCase(Locale.ROOT);
+        PriceRange range = parsePriceRange(lower);
         return new SearchQuery(
                 raw,
                 category.key(),
-                parseBudget(lower),
+                range.min(),
+                range.max(),
                 parsePriorities(lower, category),
                 parseBrands(lower, knownBrands));
     }
 
-    /** First amount of at least {@value #MIN_BUDGET} INR. Small numbers like "40 hours" are ignored. */
-    BigDecimal parseBudget(String lower) {
-        Matcher matcher = AMOUNT.matcher(lower);
-        while (matcher.find()) {
-            String digits = matcher.group(1).replace(",", "");
-            BigDecimal value = new BigDecimal(digits);
-            if (matcher.group(2) != null) {
-                value = value.multiply(BigDecimal.valueOf(1000));
-            }
-            if (value.compareTo(BigDecimal.valueOf(MIN_BUDGET)) >= 0
-                    && value.compareTo(BigDecimal.valueOf(MAX_BUDGET)) <= 0) {
-                return value.setScale(2);
+    /**
+     * Price bounds from the text. A range ("2000-4000", "between 2000 and 4000") sets both bounds. Otherwise
+     * "above X" sets the minimum and the first remaining amount sets the maximum. Small numbers like
+     * "40 hours" are ignored.
+     */
+    PriceRange parsePriceRange(String lower) {
+        Matcher range = RANGE.matcher(lower);
+        if (range.find()) {
+            BigDecimal low = amount(range.group(1), range.group(2));
+            BigDecimal high = amount(range.group(3), range.group(4));
+            if (low != null && high != null) {
+                return low.compareTo(high) <= 0 ? new PriceRange(low, high) : new PriceRange(high, low);
             }
         }
-        return null;
+
+        BigDecimal min = null;
+        int minStart = -1;
+        int minEnd = -1;
+        Matcher keyword = MIN_KEYWORD.matcher(lower);
+        if (keyword.find()) {
+            min = amount(keyword.group(1), keyword.group(2));
+            minStart = keyword.start();
+            minEnd = keyword.end();
+        }
+
+        Matcher amounts = AMOUNT.matcher(lower);
+        while (amounts.find()) {
+            if (min != null && amounts.start() >= minStart && amounts.end() <= minEnd) {
+                continue; // this amount is the minimum, not the maximum
+            }
+            BigDecimal value = amount(amounts.group(1), amounts.group(2));
+            if (value != null) {
+                return new PriceRange(min, value);
+            }
+        }
+        return new PriceRange(min, null);
+    }
+
+    /** An amount in INR, or {@code null} when it is outside the plausible price range. */
+    private static BigDecimal amount(String digits, String thousandsMarker) {
+        BigDecimal value = new BigDecimal(digits.replace(",", ""));
+        if (thousandsMarker != null) {
+            value = value.multiply(BigDecimal.valueOf(1000));
+        }
+        if (value.compareTo(BigDecimal.valueOf(MIN_BUDGET)) < 0
+                || value.compareTo(BigDecimal.valueOf(MAX_BUDGET)) > 0) {
+            return null;
+        }
+        return value.setScale(2);
     }
 
     /**

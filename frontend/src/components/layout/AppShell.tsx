@@ -1,9 +1,6 @@
-import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
-import { AssistantPanel } from '../assistant';
-import { useCategories } from '../../hooks/CategoriesContext';
 import { useCompareSelection } from '../../hooks/CompareSelection';
-import { Badge, Button } from '../ui';
+import { Badge } from '../ui';
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   [
@@ -12,14 +9,11 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
   ].join(' ');
 
 /**
- * Page frame: header navigation, the routed page and the assistant. The assistant is a side panel
- * rather than a modal, so the user can keep browsing while they ask a question. On narrow screens it
- * sits above the page; on large screens it is a sticky column beside it.
+ * Page frame: header navigation and the routed page. The buying assistant lives inside the pages that need it
+ * (search), so it reads as part of the page rather than a separate panel.
  */
 export function AppShell() {
   const { selectedIds } = useCompareSelection();
-  const categories = useCategories();
-  const [assistantOpen, setAssistantOpen] = useState(false);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -30,7 +24,7 @@ export function AppShell() {
         Skip to content
       </a>
       <header className="sticky top-0 z-30 border-b border-white/60 bg-white/70 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex w-full sm:w-[95%] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
           <NavLink
             to="/"
             className="flex items-center gap-2.5 rounded-md text-lg font-semibold tracking-tight text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
@@ -57,39 +51,18 @@ export function AppShell() {
             <NavLink to="/basket" className={navClass}>
               Basket
             </NavLink>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="ml-2"
-              aria-expanded={assistantOpen}
-              aria-controls="assistant-drawer"
-              onClick={() => setAssistantOpen((open) => !open)}
-            >
-              {assistantOpen ? 'Hide assistant' : 'Assistant'}
-            </Button>
           </nav>
         </div>
       </header>
 
-      <div
-        className={`mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-8 sm:px-6 ${assistantOpen ? 'lg:grid-cols-[minmax(0,1fr)_24rem]' : ''}`}
-      >
+      <div className="mx-auto w-full sm:w-[95%] flex-1 px-4 py-8 sm:px-6">
         <main id="main" className="min-w-0">
           <Outlet />
         </main>
-        {assistantOpen && (
-          <aside
-            id="assistant-drawer"
-            aria-label="Buying assistant"
-            className="order-first flex max-h-[75vh] min-h-0 flex-col lg:order-none lg:sticky lg:top-20 lg:h-[calc(100vh-6rem)] lg:max-h-none"
-          >
-            <AssistantPanel categories={categories} onClose={() => setAssistantOpen(false)} />
-          </aside>
-        )}
       </div>
 
       <footer className="border-t border-stone-200/80 bg-white/50">
-        <div className="mx-auto max-w-6xl px-4 py-6 text-xs leading-relaxed text-stone-500 sm:px-6">
+        <div className="mx-auto w-full sm:w-[95%] px-4 py-6 text-xs leading-relaxed text-stone-500 sm:px-6">
           Sample catalogue data is for demonstration. Value scores are computed from fixed rules; the assistant only explains them.
         </div>
       </footer>

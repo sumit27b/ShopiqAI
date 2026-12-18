@@ -1,17 +1,17 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { search } from '../api/shopiqApi';
-import type { Category, SearchResponse } from '../api/types';
+import { aiSearch } from '../api/shopiqApi';
+import type { AiSearchResponse, Category, SearchResponse } from '../api/types';
 import { CategoriesProvider } from '../hooks/CategoriesContext';
 import { CompareSelectionProvider } from '../hooks/CompareSelection';
 import { headphonesCategory, sampleProduct } from '../test/fixtures';
 import { SearchPage } from './SearchPage';
 
-vi.mock('../api/shopiqApi', () => ({ search: vi.fn() }));
+vi.mock('../api/shopiqApi', () => ({ aiSearch: vi.fn(), streamAssistant: vi.fn() }));
 
 const response: SearchResponse = {
-  interpreted: { text: 'headphones', budget: 5000, priorities: [], brands: [], category: 'headphones' },
+  interpreted: { text: 'headphones', minBudget: null, budget: 5000, priorities: [], brands: [], category: 'headphones' },
   results: [sampleProduct],
   sources: [],
   reviewFlags: [],
@@ -19,9 +19,18 @@ const response: SearchResponse = {
   warnings: [],
 };
 
-function renderPage(url: string, categories: Category[] = [headphonesCategory]) {
+const aiResponse: AiSearchResponse = {
+  search: response,
+  understoodBy: 'rules',
+  summary: 'Found 1 product under ₹5,000. Top value pick: Sonaro Pulse X3 [1].',
+  summarizedBy: 'rules',
+  aiAvailable: false,
+};
+
+/** The request is passed as router state, the same way the search form hands it to the page. */
+function renderPage(request: Record<string, string> | undefined, categories: Category[] = [headphonesCategory]) {
   return render(
-    <MemoryRouter initialEntries={[url]}>
+    <MemoryRouter initialEntries={[{ pathname: '/', state: request }]}>
       <CategoriesProvider categories={categories}>
         <CompareSelectionProvider>
           <SearchPage />
@@ -34,27 +43,34 @@ function renderPage(url: string, categories: Category[] = [headphonesCategory]) 
 describe('SearchPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(search).mockResolvedValue(response);
+    vi.mocked(aiSearch).mockResolvedValue(aiResponse);
   });
 
-  it('runs the search from the URL, including its category, so a shared link reproduces the same results', async () => {
-    renderPage('/?q=headphones&budget=5000&category=headphones');
+  it('runs the search it was given, including its category and budget', async () => {
+    renderPage({ q: 'headphones', budget: '5000', category: 'headphones' });
 
     expect(await screen.findByText('Sonaro Pulse X3')).toBeInTheDocument();
-    expect(search).toHaveBeenCalledWith({ text: 'headphones', budget: 5000, category: 'headphones' });
+    expect(aiSearch).toHaveBeenCalledWith({ text: 'headphones', budget: 5000, category: 'headphones' });
   });
 
-  it('ignores a category in the URL that does not exist, so the backend uses its default', async () => {
-    renderPage('/?q=headphones&category=unknown');
+  it('shows the summary, and says when the rules wrote it because no model is configured', async () => {
+    renderPage({ q: 'headphones', budget: '5000', category: 'headphones' });
+
+    expect(await screen.findByText(/Found 1 product under ₹5,000/)).toBeInTheDocument();
+    expect(screen.getByText(/No language model is configured/)).toBeInTheDocument();
+  });
+
+  it('ignores a category that does not exist, so the backend uses its default', async () => {
+    renderPage({ q: 'headphones', category: 'unknown' });
 
     expect(await screen.findByText('Sonaro Pulse X3')).toBeInTheDocument();
-    expect(search).toHaveBeenCalledWith({ text: 'headphones' });
+    expect(aiSearch).toHaveBeenCalledWith({ text: 'headphones' });
   });
 
   it('asks the user to search when the URL has no request', () => {
-    renderPage('/');
+    renderPage(undefined);
 
     expect(screen.getByText('Try a request')).toBeInTheDocument();
-    expect(search).not.toHaveBeenCalled();
+    expect(aiSearch).not.toHaveBeenCalled();
   });
 });

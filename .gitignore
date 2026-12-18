@@ -15,3 +15,7 @@ frontend/coverage/
 .vscode/
 *.iml
 .DS_Store
+
+# Script run state and logs (start.sh / stop.sh)
+.run/
+logs/

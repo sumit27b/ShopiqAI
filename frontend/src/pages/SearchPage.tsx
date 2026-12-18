@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
-import { search } from '../api/shopiqApi';
-import type { ScoredProduct } from '../api/types';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { aiSearch } from '../api/shopiqApi';
+import type { ScoredProduct, SearchResponse } from '../api/types';
+import { AssistantPanel } from '../components/assistant';
 import { ProductCard } from '../components/product';
-import { InterpretedQuery, ReviewFlagNotice, SearchForm, SourceStatusBar } from '../components/search';
+import { AiSummary, InterpretedQuery, ReviewFlagNotice, SearchForm, SourceStatusBar } from '../components/search';
 import { Alert, Badge, buttonClassName, Card, EmptyState, LoadingState } from '../components/ui';
 import { useCategories } from '../hooks/CategoriesContext';
 import { MAX_COMPARE, useCompareSelection } from '../hooks/CompareSelection';
-import { useAsync } from '../hooks/useAsync';
+import { type AsyncState, useAsync } from '../hooks/useAsync';
 import { findCategory } from '../lib/categories';
 import { formatINR } from '../lib/format';
 
@@ -28,27 +29,50 @@ function parseBudget(text: string): number | undefined {
   return Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
+/** The request as typed: free text, budget text and category. Carried in router state, not the URL. */
+interface RequestState {
+  q: string;
+  budget: string;
+  category: string | null;
+}
+
+function readRequest(state: unknown): RequestState {
+  const s = (state ?? {}) as Record<string, unknown>;
+  return {
+    q: typeof s.q === 'string' ? s.q : '',
+    budget: typeof s.budget === 'string' ? s.budget : '',
+    category: typeof s.category === 'string' ? s.category : null,
+  };
+}
+
 function namesById(results: ScoredProduct[]): Map<string, string> {
   return new Map(results.map((product) => [product.id, product.displayName]));
 }
 
 /**
  * Search: free text, a category and a budget, then results with value scores, the sources behind them
- * and any uncertain duplicates. The request lives in the URL, so a search can be shared or reloaded.
+ * and any uncertain duplicates. The request lives in the router state, so the address bar stays `/` and a
+ * reload of the same tab repeats the search.
  */
 export function SearchPage() {
   const categories = useCategories();
-  const [params, setParams] = useSearchParams();
-  const q = params.get('q') ?? '';
-  const b = params.get('budget') ?? '';
+  const navigate = useNavigate();
+  const request = readRequest(useLocation().state);
+  const q = request.q;
+  const b = request.budget;
   const budget = parseBudget(b);
-  // An unknown category in the URL is ignored, so the backend uses its default.
-  const categoryKey = findCategory(categories, params.get('category'))?.key;
+  // An unknown category is ignored, so the backend uses its default.
+  const categoryKey = findCategory(categories, request.category)?.key;
   const hasRequest = q !== '' || b !== '';
   const { isSelected, toggle, limitReached, selectedIds } = useCompareSelection();
   const [sortMode, setSortMode] = useState<SortMode>('score');
 
-  const state = useAsync(() => search({ text: q, budget, category: categoryKey }), [q, b, categoryKey], hasRequest);
+  const aiState = useAsync(() => aiSearch({ text: q, budget, category: categoryKey }), [q, b, categoryKey], hasRequest);
+  // The page works with the plain search results; the AI reading and summary are shown alongside them.
+  const state = useMemo<AsyncState<SearchResponse>>(
+    () => (aiState.status === 'ready' ? { status: 'ready', data: aiState.data.search } : aiState),
+    [aiState],
+  );
 
   const sortedResults = useMemo(() => {
     if (state.status !== 'ready') return [];
@@ -77,11 +101,12 @@ export function SearchPage() {
   }, [state]);
 
   function handleSubmit(nextQuery: string, nextBudget: number | undefined, nextCategory: string) {
-    const next = new URLSearchParams();
-    if (nextQuery) next.set('q', nextQuery);
-    if (nextBudget !== undefined) next.set('budget', String(nextBudget));
-    if (next.toString() !== '') next.set('category', nextCategory);
-    setParams(next);
+    const next: RequestState = {
+      q: nextQuery,
+      budget: nextBudget === undefined ? '' : String(nextBudget),
+      category: nextCategory,
+    };
+    navigate('/', { state: next });
   }
 
   return (
@@ -143,6 +168,14 @@ export function SearchPage() {
 
       {state.status === 'ready' && (
         <div className="space-y-5">
+          {aiState.status === 'ready' && (
+            <AiSummary
+              summary={aiState.data.summary}
+              understoodBy={aiState.data.understoodBy}
+              summarizedBy={aiState.data.summarizedBy}
+              aiAvailable={aiState.data.aiAvailable}
+            />
+          )}
           {dashboardStats && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Card className="border-t-4 border-t-teal-600 p-4">
@@ -233,6 +266,8 @@ export function SearchPage() {
           )}
         </div>
       )}
+
+      <AssistantPanel category={categoryKey} selectedIds={selectedIds} />
     </div>
   );
 }

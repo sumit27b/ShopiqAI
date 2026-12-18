@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.regex.Pattern;
 
 /**
@@ -31,8 +32,15 @@ public class AssistantController {
     private static final Pattern SESSION_ID = Pattern.compile("[A-Za-z0-9-]{8,64}");
     private static final long STREAM_TIMEOUT_MS = 120_000L;
 
-    /** @param category optional category key; omitted means detect from the message */
-    public record MessageRequest(String message, String category) {}
+    /** Products the user selected for comparison, up to {@value #MAX_SELECTED}. */
+    static final int MAX_SELECTED = 3;
+    private static final Pattern PRODUCT_ID = Pattern.compile("[A-Za-z0-9_-]{1,80}");
+
+    /**
+     * @param category   optional category key; omitted means detect from the message
+     * @param productIds optional ids of products the user has selected, so the assistant can compare them
+     */
+    public record MessageRequest(String message, String category, List<String> productIds) {}
 
     private final AssistantService assistant;
     private final AppProperties properties;
@@ -60,11 +68,19 @@ public class AssistantController {
         if (request.category() != null && !request.category().isBlank()) {
             categories.require(request.category().trim());
         }
+        List<String> productIds = request.productIds() == null ? List.of() : request.productIds();
+        if (productIds.size() > MAX_SELECTED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "at most " + MAX_SELECTED + " products can be selected");
+        }
+        if (productIds.stream().anyMatch(id -> id == null || !PRODUCT_ID.matcher(id).matches())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "product ids are not valid");
+        }
 
         SseEmitter emitter = new SseEmitter(STREAM_TIMEOUT_MS);
         Thread.ofVirtual().name("assistant-" + sessionId).start(() -> {
             try {
-                assistant.chat(sessionId, request.message(), request.category(), event -> send(emitter, event));
+                assistant.chat(sessionId, request.message(), request.category(), productIds,
+                        event -> send(emitter, event));
                 emitter.complete();
             } catch (RuntimeException e) {
                 log.warn("Assistant stream ended with {}", e.getClass().getSimpleName());

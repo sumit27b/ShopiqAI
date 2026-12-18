@@ -2,7 +2,6 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/client';
-import { headphonesCategory, speakersCategory } from '../../test/fixtures';
 import { AssistantPanel, type SendFn } from './AssistantPanel';
 
 describe('AssistantPanel', () => {
@@ -21,34 +20,44 @@ describe('AssistantPanel', () => {
     expect(send).toHaveBeenCalledWith(expect.any(String), { message: 'What is ANC?' }, expect.any(Function));
   });
 
-  it('sends the chosen category with the message, and no category while "Any category" is kept', async () => {
+  it('sends the category being browsed with each question', async () => {
     const user = userEvent.setup();
     const send = vi.fn<SendFn>(async () => {});
-    render(<AssistantPanel send={send} categories={[headphonesCategory, speakersCategory]} />);
+    render(<AssistantPanel send={send} category="speakers" />);
 
     await user.type(screen.getByLabelText('Your question'), 'Which is loudest?');
     await user.click(screen.getByRole('button', { name: 'Send' }));
-    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
-    expect(send).toHaveBeenLastCalledWith(expect.any(String), { message: 'Which is loudest?' }, expect.any(Function));
 
-    await user.selectOptions(screen.getByLabelText('Category for questions'), 'speakers');
-    await user.type(screen.getByLabelText('Your question'), 'Which is loudest now?');
-    await user.click(screen.getByRole('button', { name: 'Send' }));
-    await waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
     expect(send).toHaveBeenLastCalledWith(
       expect.any(String),
-      { message: 'Which is loudest now?', category: 'speakers' },
+      { message: 'Which is loudest?', category: 'speakers' },
       expect.any(Function),
     );
   });
 
-  it('shows the category choice only when there are several categories', () => {
-    const { unmount } = render(<AssistantPanel send={vi.fn<SendFn>()} categories={[headphonesCategory]} />);
-    expect(screen.queryByLabelText('Category for questions')).not.toBeInTheDocument();
+  it('sends the selected products so the assistant can compare them', async () => {
+    const user = userEvent.setup();
+    const send = vi.fn<SendFn>(async () => {});
+    render(<AssistantPanel send={send} selectedIds={['p1', 'p2']} />);
+
+    await user.click(screen.getByRole('button', { name: 'Compare my 2 selected products' }));
+
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    expect(send).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({ productIds: ['p1', 'p2'] }),
+      expect.any(Function),
+    );
+  });
+
+  it('offers the compare action only when at least two products are selected', () => {
+    const { unmount } = render(<AssistantPanel send={vi.fn<SendFn>()} selectedIds={['p1']} />);
+    expect(screen.queryByRole('button', { name: /selected products/ })).not.toBeInTheDocument();
     unmount();
 
-    render(<AssistantPanel send={vi.fn<SendFn>()} categories={[headphonesCategory, speakersCategory]} />);
-    expect(screen.getByLabelText('Category for questions')).toHaveValue('');
+    render(<AssistantPanel send={vi.fn<SendFn>()} selectedIds={['p1', 'p2']} />);
+    expect(screen.getByRole('button', { name: 'Compare my 2 selected products' })).toBeInTheDocument();
   });
 
   it('restores the question and shows a friendly message when a generic failure happens', async () => {

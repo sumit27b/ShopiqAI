@@ -73,6 +73,17 @@ public class AssistantService {
      * @throws IllegalArgumentException for an unknown category key
      */
     public void chat(String sessionId, String message, String category, Consumer<AssistantEvent> sink) {
+        chat(sessionId, message, category, List.of(), sink);
+    }
+
+    /**
+     * As {@link #chat(String, String, String, Consumer)}, and the user's selected products are named to the
+     * model so that a request to compare or choose between them is answered with {@code compare_products}.
+     *
+     * @param productIds ids of products the user selected; empty when none
+     */
+    public void chat(String sessionId, String message, String category, List<String> productIds,
+                     Consumer<AssistantEvent> sink) {
         String text = message == null ? "" : message.trim();
         if (text.isEmpty()) {
             sink.accept(new AssistantEvent.Error("Type a question first."));
@@ -109,6 +120,9 @@ public class AssistantService {
 
         List<ChatTurn> turns = new ArrayList<>();
         turns.add(ChatTurn.system(SYSTEM_PROMPT));
+        if (!productIds.isEmpty()) {
+            turns.add(ChatTurn.system(selectionNote(productIds)));
+        }
         turns.addAll(sessions.recentTurns(sessionId));
         turns.add(ChatTurn.user(withEvidence(text, citations, categoryKey)));
 
@@ -134,6 +148,12 @@ public class AssistantService {
             log.warn("Assistant call failed ({})", e.getClass().getSimpleName());
             sink.accept(new AssistantEvent.Error(UNAVAILABLE));
         }
+    }
+
+    static String selectionNote(List<String> productIds) {
+        return "The user has selected these products for comparison, by id: " + String.join(", ", productIds)
+                + ". When they ask to compare, choose between, or explain these products, call compare_products "
+                + "with exactly these ids, and base every price and score on that tool output.";
     }
 
     static List<Citation> citations(List<Evidence> evidence) {
