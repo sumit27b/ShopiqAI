@@ -143,8 +143,7 @@ cover:
 
 ## Limitations
 
-- Prices are sample data and are labelled as such. The UI does not show live prices unless the backend's live source is
-  enabled.
+- Prices are labelled with their source (`Sample data` or `Live: ...`). Live prices appear when the backend's live source is enabled; the search input debounces (500 ms) for live queries of 2+ characters.
 - The app waits for the category list before it renders any page. If the backend is unreachable, the page shows an error
   until the backend is up and the page is reloaded.
 - The search form always sends its selected category, which starts as the first category. With several categories, the

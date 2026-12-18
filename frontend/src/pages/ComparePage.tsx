@@ -33,8 +33,9 @@ export function ComparePage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Compare</h1>
-          <p className="mt-1 text-sm text-slate-600">Prices, value score and specifications side by side.</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-teal-800">Side by side</p>
+          <h1 className="mt-2 text-4xl font-semibold text-stone-900">Compare</h1>
+          <p className="mt-2 text-sm text-stone-600">Prices, value score and specifications side by side.</p>
         </div>
         <Button variant="secondary" size="sm" onClick={clear}>
           Clear selection

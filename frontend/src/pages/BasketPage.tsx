@@ -37,8 +37,9 @@ export function BasketPage() {
   return (
     <div className="space-y-6">
       <div className="max-w-2xl">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Build a basket</h1>
-        <p className="mt-1.5 text-sm leading-6 text-slate-600">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-teal-800">Stay in budget</p>
+        <h1 className="mt-2 text-4xl font-semibold text-stone-900">Build a basket</h1>
+        <p className="mt-2 text-sm leading-6 text-stone-600">
           Set a budget and what matters. The basket never goes over budget, and it tells you what it traded off.
         </p>
       </div>

@@ -12,6 +12,7 @@ import com.shopiqai.sources.ProductSourceAdapter;
 import com.shopiqai.sources.RawListing;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -45,11 +46,19 @@ public class CandidateBuilder {
     private final CatalogService catalog;
     private final List<ProductSourceAdapter> adapters;
     private final ProductMatcher matcher;
+    private final LiveProductCache liveCache;
 
     public CandidateBuilder(CatalogService catalog, List<ProductSourceAdapter> adapters, ProductMatcher matcher) {
+        this(catalog, adapters, matcher, new LiveProductCache());
+    }
+
+    @Autowired
+    public CandidateBuilder(CatalogService catalog, List<ProductSourceAdapter> adapters, ProductMatcher matcher,
+                            LiveProductCache liveCache) {
         this.catalog = catalog;
         this.adapters = adapters;
         this.matcher = matcher;
+        this.liveCache = liveCache;
     }
 
     /**
@@ -147,8 +156,10 @@ public class CandidateBuilder {
         }
 
         String id = "live-" + raw.sourceProductId();
-        products.add(new Product(id, category.key(), raw.brand(), raw.model(), raw.title(), raw.attributes(),
-                List.of(listing), List.of()));
+        Product liveProduct = new Product(id, category.key(), raw.brand(), raw.model(), raw.title(), raw.attributes(),
+                List.of(listing), List.of());
+        liveCache.put(liveProduct);
+        products.add(liveProduct);
         flags.addAll(pending);
     }
 }

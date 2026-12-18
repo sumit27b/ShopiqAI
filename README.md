@@ -87,12 +87,10 @@ VITE_BACKEND_URL=http://localhost:8080 npm run dev
 
 Open <http://localhost:5173>. Set `VITE_BACKEND_URL` to the port the backend is on.
 
-## Offline mode
+## Live search and AI assistant
 
-With `AI_CHAT_PROVIDER=none`, the default, the assistant answers with the matching knowledge-base excerpts and says that it
-is in offline mode. To use a language model, set `AI_CHAT_PROVIDER=openai` and `OPENAI_API_KEY` in `.env`, then restart
-the backend. Live tool calling by a language model has not been verified in this repository, because no provider key was
-available. Offline mode is the tested path.
+- **Live search**: When `LIVE_SOURCE_ENABLED=true` and `LIVE_SOURCE_PROVIDER=serper`, the main search queries the Serper Google Shopping API, extracts key headphone attributes (`anc`, `wireless`, `foldable`, `battery_hours`) from product titles, prioritizes live results ahead of sample catalogue items, and caches `live-*` items in memory (`LiveProductCache`) so product details and comparisons work for live listings. In the UI, typing 2+ characters triggers a 500 ms debounced live search.
+- **AI assistant**: Configured via `AI_CHAT_PROVIDER=openai` and `OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai` with `AI_CHAT_MODEL=gemini-3.1-flash-lite` (Google AI Studio). Verified with live tool calling (`search_products`, `get_product_details`, `compare_products`, `optimise_basket`), `1200` max output tokens, auto-scrolling chat, and starter prompt chips. With `AI_CHAT_PROVIDER=none`, the assistant falls back to offline mode using matching knowledge-base excerpts.
 
 ## Tests
 
@@ -114,7 +112,6 @@ The tests do not need a database, a network connection or a model key. They have
 
 ## Known limitations
 
-- Prices are sample data unless a live source is enabled, and the live source is disabled by default.
-- Language-model tool calling has not been verified with a real provider key.
+- Serper live results are intended for local/capstone use only; if `LIVE_SOURCE_ENABLED=false` or the live source fails, search falls back to the sample catalogue with a warning.
 - `POST /api/admin/ingest` is meant for local use. The code does not restrict it, so keep the backend port private.
 - A search that names a brand not in the catalogue ignores that word. It does not return "no results match that brand".

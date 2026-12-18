@@ -87,7 +87,7 @@ app:
   assistant:
     max-requests-per-session: 40
     history-window: 6
-    max-output-tokens: 500
+    max-output-tokens: 1200
     max-message-chars: 1000
     max-sessions: 500
   cors:

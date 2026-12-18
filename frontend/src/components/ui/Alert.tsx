@@ -4,7 +4,7 @@ export type AlertTone = 'info' | 'warning' | 'error';
 
 /** Soft tint with a strong left edge. The title carries the meaning, so colour is never the only cue. */
 const tones: Record<AlertTone, string> = {
-  info: 'border-indigo-200 border-l-indigo-500 bg-indigo-50 text-indigo-950',
+  info: 'border-teal-200 border-l-teal-600 bg-teal-50 text-teal-950',
   warning: 'border-amber-200 border-l-amber-500 bg-amber-50 text-amber-950',
   error: 'border-rose-200 border-l-rose-500 bg-rose-50 text-rose-950',
 };

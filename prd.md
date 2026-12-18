@@ -82,27 +82,27 @@ Scenario: *"I need headphones under ₹5,000 for travel. Battery life and comfor
 
 ## 7. Definition of done
 
-- [ ] Fresh clone configures from README with `.env.example`.
-- [ ] Backend and frontend start; backend connects to PostgreSQL with pgvector.
-- [ ] Search combines sample and live (or shows the live-source warning) results.
-- [ ] Duplicate matching has tests, including a "similar title, different model" case that stays separate.
-- [ ] Comparison and score breakdown work; score is deterministic and unit-tested.
-- [ ] Review insights show sample size.
-- [ ] RAG answers cite sources; at least 10 evaluation questions pass.
-- [ ] At least one MCP tool call is demonstrated.
-- [ ] Basket total never exceeds the budget (tested).
-- [ ] No secrets in Git.
-- [ ] README covers setup, run, tests, MCP tool list, API summary, and limitations.
+- [x] Fresh clone configures from README with `.env.example`.
+- [x] Backend and frontend start; backend connects to PostgreSQL with pgvector.
+- [x] Search combines live (Serper) and sample results, prioritizing live server results when available, and caches `live-*` products for details and comparison.
+- [x] Duplicate matching has tests, including a "similar title, different model" case that stays separate.
+- [x] Comparison and score breakdown work; score is deterministic and unit-tested.
+- [x] Review insights show sample size.
+- [x] RAG answers cite sources; at least 10 evaluation questions pass.
+- [x] Live MCP tool calling verified with Google AI Studio (`gemini-3.1-flash-lite`).
+- [x] Basket total never exceeds the budget (tested).
+- [x] No secrets in Git (`.env` is git-ignored).
+- [x] README covers setup, run, tests, MCP tool list, API summary, and limitations.
 
 ## 8. Open decisions
 
-| # | Decision | Default if unresolved |
+| # | Decision | Status / Resolution |
 |---|---|---|
-| D1 | LLM provider | Pick one with a free or student tier; set in `.env` |
-| D2 | Live product source | Choose only if a permitted API with terms that allow this use is confirmed; otherwise the sample catalogue is the only source and the demo says so |
-| D3 | Spring Boot / Spring AI versions | Latest compatible pair in the official BOM on Day 1 |
-| D4 | Knowledge-base content | Write own glossary and FAQs; reuse only text you are permitted to reproduce |
-| D5 | Hook extra (from idea card) | Choose during Phase 4 |
+| D1 | LLM provider | **Resolved:** Google AI Studio (`gemini-3.1-flash-lite` via OpenAI-compatible endpoint) configured in `.env`. |
+| D2 | Live product source | **Resolved:** Serper Google Shopping API (`LIVE_SOURCE_PROVIDER=serper`) enabled in `.env` for local capstone use; falls back to sample catalogue if unavailable. |
+| D3 | Spring Boot / Spring AI versions | **Resolved:** Spring Boot 4.1.4 + Spring AI 2.0 in `backend/pom.xml`. |
+| D4 | Knowledge-base content | **Resolved:** Original buying guides, glossary, and FAQs in `data/knowledge/`. |
+| D5 | Hook extra (from idea card) | **Resolved:** Debounced live search, `LiveProductCache` for live details/compare, and starter prompt chips in the assistant. |
 
 ## 9. Build order
 

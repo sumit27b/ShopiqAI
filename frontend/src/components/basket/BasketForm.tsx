@@ -19,9 +19,9 @@ function minimumLabel(attribute: AttributeDef): string {
 
 /** A tick presented as a bordered chip; the chip itself shows the checked state, not only the tick. */
 const chipClass =
-  'inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 transition-colors hover:bg-slate-50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-900';
+  'inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-stone-200 bg-white px-3.5 text-sm text-stone-700 transition-colors hover:bg-stone-50 has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50 has-[:checked]:text-teal-950';
 
-const checkboxClass = 'size-4 shrink-0 rounded border-slate-300 accent-indigo-600';
+const checkboxClass = 'size-4 shrink-0 rounded border-stone-300 accent-teal-700';
 
 /**
  * Category, budget, ranking priorities and optional requirements for a one-item basket. The priorities

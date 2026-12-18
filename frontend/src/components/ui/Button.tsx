@@ -5,19 +5,20 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md';
 
 const baseClasses =
-  'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed';
+  'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed';
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 disabled:bg-indigo-300 disabled:shadow-none',
+  primary:
+    'bg-gradient-to-br from-teal-800 to-emerald-600 text-white shadow-md shadow-teal-900/15 hover:from-teal-900 hover:to-emerald-700 disabled:from-teal-300 disabled:to-teal-300 disabled:shadow-none',
   secondary:
-    'bg-white text-slate-800 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50 disabled:bg-slate-50 disabled:text-slate-400 disabled:shadow-none disabled:ring-slate-200',
-  ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:text-slate-400 disabled:hover:bg-transparent',
+    'bg-white/90 text-stone-800 shadow-sm ring-1 ring-inset ring-stone-300 hover:bg-white disabled:bg-stone-50 disabled:text-stone-400 disabled:shadow-none disabled:ring-stone-200',
+  ghost: 'text-stone-600 hover:bg-white/70 hover:text-stone-900 disabled:text-stone-400 disabled:hover:bg-transparent',
   danger: 'bg-rose-600 text-white shadow-sm hover:bg-rose-700 disabled:bg-rose-300 disabled:shadow-none',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
   sm: 'h-8 px-3 text-sm',
-  md: 'h-10 px-4 text-sm',
+  md: 'h-11 px-5 text-sm',
 };
 
 /**
