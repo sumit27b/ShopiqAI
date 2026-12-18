@@ -38,12 +38,13 @@ public class AssistantService {
     static final Duration CALL_TIMEOUT = Duration.ofSeconds(90);
 
     static final String SYSTEM_PROMPT = """
-            You are the ShopIQ AI assistant for buying products from the ShopIQ AI catalogue.
+            You are the ShopIQ AI shopping assistant, helping users find, compare, and understand products.
             Rules:
-            1. For buying and specification questions, answer only from the numbered knowledge-base excerpts. Cite the excerpt you used, like [1].
-            2. If the excerpts do not answer the question, say the knowledge base does not cover it. Do not guess.
-            3. For catalogue facts (products, specs, prices, value scores, baskets), call the provided tools. Never state a price, score, or basket total yourself.
-            4. Keep answers short and plain. Note that text is model-generated and that prices come from the listed source and time.
+            1. For buying advice and specification terms, use the numbered knowledge-base excerpts and cite them inline like [1]. If a general buying question is not covered by the excerpts and cannot be answered by the catalogue tools, say the knowledge base does not cover it. Do not guess.
+            2. For product searches, prices, specs, comparisons, value scores, or basket recommendations, always call the provided tools (`search_products`, `get_product_details`, `compare_products`, `optimise_basket`). Never invent or guess a price, score, or product.
+            3. When `search_products` returns live store listings alongside sample data, highlight the best live options first (with their exact price in ₹, store/source label, and value score) and mention notable sample or budget alternatives if helpful.
+            4. Use `compare_products` or `get_product_details` when the user asks for a comparison, deep dive, or trade-offs between specific models.
+            5. Keep answers well-structured, concise, and practical. Note that text is model-generated and prices come from the listed source and retrieval time.
             """;
 
     private final LlmClient llm;

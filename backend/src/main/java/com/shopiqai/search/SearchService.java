@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -76,6 +77,14 @@ public class SearchService {
                 .toList();
 
         List<ScoredProduct> results = scorer.score(filtered, budget, parsed.priorities());
+        boolean hasLiveSource = set.sources().stream()
+                .anyMatch(s -> !"sample".equals(s.name()) && "OK".equals(s.status()) && s.listingCount() > 0);
+        boolean hasQuery = parsed.text() != null && !parsed.text().isBlank();
+        if (hasLiveSource && results.stream().anyMatch(SearchService::hasLiveListing)) {
+            results = hasQuery
+                    ? results.stream().filter(SearchService::hasLiveListing).toList()
+                    : results.stream().sorted(Comparator.comparing((ScoredProduct p) -> !hasLiveListing(p))).toList();
+        }
 
         Set<String> shownIds = results.stream().map(ScoredProduct::id).collect(Collectors.toSet());
         List<ReviewFlag> flags = set.flags().stream()
@@ -90,6 +99,10 @@ public class SearchService {
                     : "No " + noun + " matched within ₹" + budget.stripTrailingZeros().toPlainString() + ".");
         }
         return new SearchResponse(interpreted, results, set.sources(), flags, Instant.now(), warnings);
+    }
+
+    static boolean hasLiveListing(ScoredProduct product) {
+        return product.listings().stream().anyMatch(l -> !l.isSample());
     }
 
     /** If the text names a known brand, only that brand's products are considered. */

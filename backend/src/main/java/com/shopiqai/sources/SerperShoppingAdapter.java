@@ -12,9 +12,13 @@ import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Optional live product source backed by the Serper Google Shopping API.
@@ -41,6 +45,7 @@ public class SerperShoppingAdapter implements ProductSourceAdapter {
     static final String SEARCH_TYPE = "shopping";
     /** Brand is the first word of the title, and the model is the rest, capped to keep rows readable. */
     static final int MAX_MODEL_CHARS = 120;
+    private static final Pattern BATTERY_HOURS_PATTERN = Pattern.compile("\\b(\\d{1,3})\\s*(?:h|hr|hrs|hour|hours)\\b", Pattern.CASE_INSENSITIVE);
 
     /** One item from the {@code shopping} array. Unknown fields are ignored. */
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -128,7 +133,37 @@ public class SerperShoppingAdapter implements ProductSourceAdapter {
         BigDecimal price = parsePrice(item.price());
         String currency = item.price() != null && item.price().contains(RUPEE) ? CURRENCY : null;
         return new RawListing(item.productId(), defaultCategory, brand, model, displayTitle, price, currency,
-                retrievedAt, Map.of());
+                retrievedAt, extractAttributes(title));
+    }
+
+    /** Extracts basic headphone attributes from the product title so live results can be scored fairly. */
+    static Map<String, Object> extractAttributes(String title) {
+        if (title == null || title.isBlank()) {
+            return Map.of();
+        }
+        String lower = title.toLowerCase(Locale.ROOT);
+        Map<String, Object> attrs = new HashMap<>();
+        if (lower.contains("wireless") || lower.contains("bluetooth") || lower.contains(" bt ") || lower.endsWith(" bt")) {
+            attrs.put("wireless", true);
+        }
+        if (lower.contains("anc") || lower.contains("noise cancel") || lower.contains("noise-cancel")) {
+            attrs.put("anc", true);
+        }
+        if (lower.contains("foldable")) {
+            attrs.put("foldable", true);
+        }
+        Matcher battery = BATTERY_HOURS_PATTERN.matcher(title);
+        if (battery.find()) {
+            try {
+                double hours = Double.parseDouble(battery.group(1));
+                if (hours > 0 && hours <= 200) {
+                    attrs.put("battery_hours", hours);
+                }
+            } catch (NumberFormatException ignored) {
+                // ignore unparseable battery number
+            }
+        }
+        return Map.copyOf(attrs);
     }
 
     /** Reads "₹1,11,614.95" as 111614.95. Returns null when there are no digits. */

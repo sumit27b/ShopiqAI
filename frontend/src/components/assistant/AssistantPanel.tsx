@@ -1,4 +1,4 @@
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../api/client';
 import { streamAssistant } from '../../api/shopiqApi';
 import type { AssistantEvent, AssistantRequest, Category } from '../../api/types';
@@ -26,7 +26,7 @@ const UNAVAILABLE = 'Assistant unavailable, try again.';
 const ANY_CATEGORY = '';
 
 const inputClass =
-  'h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/25';
+  'h-11 min-w-0 flex-1 rounded-full border border-stone-200 bg-white px-4 text-sm text-stone-900 shadow-sm placeholder:text-stone-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20';
 
 /**
  * Chat panel for buying questions and catalogue lookups. Replies stream in; tool calls and sources
@@ -39,14 +39,18 @@ export function AssistantPanel({ send = streamAssistant, categories = [], onClos
   const [busy, setBusy] = useState(false);
   const [categoryKey, setCategoryKey] = useState(ANY_CATEGORY);
   const nextId = useRef(0);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' });
+  }, [messages]);
 
   function patchMessage(id: string, update: (message: ChatMessage) => ChatMessage) {
     setMessages((current) => current.map((m) => (m.id === id ? update(m) : m)));
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = input.trim();
+  async function submitPrompt(rawText: string) {
+    const text = rawText.trim();
     if (text === '' || busy) return;
 
     const userId = `m${nextId.current++}`;
@@ -69,13 +73,18 @@ export function AssistantPanel({ send = streamAssistant, categories = [], onClos
     }
   }
 
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submitPrompt(input);
+  }
+
   return (
     <section
       aria-labelledby="assistant-heading"
-      className="flex min-h-0 flex-1 flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+      className="flex min-h-0 flex-1 flex-col gap-4 rounded-3xl border border-white/80 bg-white/90 p-4 shadow-[0_20px_40px_-28px_rgba(15,118,110,0.5)] backdrop-blur-sm sm:p-5"
     >
       <header className="flex items-center justify-between gap-3">
-        <h2 id="assistant-heading" className="text-base font-semibold text-slate-900">
+        <h2 id="assistant-heading" className="text-xl font-semibold text-stone-900">
           Buying assistant
         </h2>
         {onClose && (
@@ -87,12 +96,31 @@ export function AssistantPanel({ send = streamAssistant, categories = [], onClos
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1" aria-live="polite">
         {messages.length === 0 ? (
-          <p className="text-sm leading-6 text-slate-600">
-            Ask about buying terms, like "What does a value score mean?", or about the catalogue, like "Find products under ₹3,000".
-          </p>
+          <div className="space-y-3">
+            <p className="text-sm leading-6 text-stone-600">
+              Ask about buying terms, like "What does a value score mean?", or live product searches, like "Best ANC headphones under ₹15,000".
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                'Best ANC headphones under ₹15,000',
+                'Find wireless headphones under ₹5,000',
+                'What does a value score mean?',
+              ].map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  onClick={() => void submitPrompt(suggestion)}
+                  className="rounded-full border border-stone-200 bg-stone-50 px-3 py-1.5 text-left text-xs font-medium text-stone-700 transition-colors hover:border-teal-300 hover:bg-teal-50 hover:text-teal-900"
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          </div>
         ) : (
           messages.map((m) => <MessageBubble key={m.id} message={m} />)
         )}
+        <div ref={bottomRef} />
       </div>
 
       {categories.length > 1 && (

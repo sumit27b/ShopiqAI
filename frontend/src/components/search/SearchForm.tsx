@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import type { Category } from '../../api/types';
 import { defaultCategory, findCategory } from '../../lib/categories';
 import { Button, SelectField, TextField } from '../ui';
@@ -31,6 +31,20 @@ export function SearchForm({
   const [budgetError, setBudgetError] = useState<string | undefined>();
   const showCategory = categories.length > 1;
 
+  useEffect(() => {
+    setQuery(initialQuery);
+  }, [initialQuery]);
+
+  useEffect(() => {
+    setBudgetText(initialBudget);
+  }, [initialBudget]);
+
+  useEffect(() => {
+    if (initialCategory !== undefined) {
+      setCategoryKey((findCategory(categories, initialCategory) ?? defaultCategory(categories)).key);
+    }
+  }, [categories, initialCategory]);
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = budgetText.replace(/[₹,\s]/g, '');
@@ -57,7 +71,7 @@ export function SearchForm({
       <TextField
         label="What do you need?"
         name="query"
-        placeholder="e.g. headphones under ₹5,000 for travel with long battery life"
+        placeholder="Search any product via Serper (e.g. Sony headphones, iPhone 16, mechanical keyboard)"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         maxLength={300}

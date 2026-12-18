@@ -13,7 +13,7 @@ export function ComparisonTable({ products, categories }: { products: ScoredProd
   const specs = attributeRows(products, categories);
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="overflow-x-auto rounded-2xl border border-white/80 bg-white/90 shadow-[0_16px_40px_-28px_rgba(28,25,23,0.55)]">
       <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
         <caption className="sr-only">Comparison of {products.length} products</caption>
         <thead>

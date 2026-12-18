@@ -22,7 +22,7 @@ function parsePriorities(text: string | null): string[] {
 
 /** Text link for back-navigation: quiet at rest, clearly underlined on hover and focus. */
 const textLinkClass =
-  'inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 underline-offset-4 hover:text-indigo-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600';
+  'inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 underline-offset-4 hover:text-teal-950 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700';
 
 /** One product in full: price and sources, the explainable score, every listing and review themes. */
 export function ProductPage() {
@@ -70,9 +70,9 @@ export function ProductPage() {
           <Card>
             <header className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{product.brand}</p>
-                <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-slate-900">{product.displayName}</h1>
-                <p className="mt-3 text-3xl font-semibold tabular-nums text-slate-900">{formatINR(bestListing.price)}</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-800">{product.brand}</p>
+                <h1 className="mt-1 text-3xl font-semibold text-stone-900">{product.displayName}</h1>
+                <p className="mt-3 text-4xl font-semibold tabular-nums tracking-tight text-stone-900">{formatINR(bestListing.price)}</p>
                 <div className="mt-2">
                   <SourceBadge label={bestListing.sourceLabel} retrievedAt={bestListing.retrievedAt} />
                 </div>

@@ -8,6 +8,7 @@ import com.shopiqai.reviews.ReviewInsights;
 import com.shopiqai.reviews.ReviewThemeAnalyzer;
 import com.shopiqai.scoring.ProductScorer;
 import com.shopiqai.scoring.ScoredProduct;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -38,13 +39,21 @@ public class ProductQueryService {
     private final CategoryRegistry categories;
     private final ProductScorer scorer;
     private final ReviewThemeAnalyzer reviews;
+    private final LiveProductCache liveCache;
 
     public ProductQueryService(CatalogService catalog, CategoryRegistry categories, ProductScorer scorer,
                                ReviewThemeAnalyzer reviews) {
+        this(catalog, categories, scorer, reviews, new LiveProductCache());
+    }
+
+    @Autowired
+    public ProductQueryService(CatalogService catalog, CategoryRegistry categories, ProductScorer scorer,
+                               ReviewThemeAnalyzer reviews, LiveProductCache liveCache) {
         this.catalog = catalog;
         this.categories = categories;
         this.scorer = scorer;
         this.reviews = reviews;
+        this.liveCache = liveCache;
     }
 
     /**
@@ -55,14 +64,19 @@ public class ProductQueryService {
      * @throws IllegalArgumentException for a priority the product's category does not define
      */
     public Optional<ProductDetails> details(String id, List<String> priorities) {
-        Optional<Product> product = catalog.findProduct(id);
+        Optional<Product> catalogProduct = catalog.findProduct(id);
+        Optional<Product> product = catalogProduct.or(() -> liveCache.find(id));
         if (product.isEmpty()) {
             return Optional.empty();
         }
         Category category = categories.find(product.get().category()).orElseThrow(() -> new IllegalStateException(
                 "Product " + id + " has unknown category '" + product.get().category() + "'"));
         List<String> keys = category.resolvePriorityKeys(priorities);
-        ScoredProduct scored = scorer.score(catalog.loadProducts(category.key()), null, keys).stream()
+        List<Product> pool = new ArrayList<>(catalog.loadProducts(category.key()));
+        if (catalogProduct.isEmpty()) {
+            pool.add(product.get());
+        }
+        ScoredProduct scored = scorer.score(pool, null, keys).stream()
                 .filter(s -> s.id().equals(id))
                 .findFirst()
                 .orElse(null);
@@ -85,7 +99,7 @@ public class ProductQueryService {
         List<Product> found = new ArrayList<>();
         List<String> missing = new ArrayList<>();
         for (String id : distinct) {
-            Optional<Product> product = catalog.findProduct(id);
+            Optional<Product> product = catalog.findProduct(id).or(() -> liveCache.find(id));
             if (product.isPresent()) {
                 found.add(product.get());
             } else {

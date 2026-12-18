@@ -169,9 +169,8 @@ Tests need no database, network or model key.
 - **Ingest is not restricted.** `POST /api/admin/ingest` does not check where the request comes from. Keep the port private.
 - **Retrieval margin is narrow.** The similarity threshold (0.18) separates unsupported from answerable questions by a
   small margin. Any change to chunking, the embedding model or the threshold must re-run the retrieval evaluation.
-- **Live model tool calling is not verified.** Offline mode is the tested path.
-- **Live source** is disabled by default. Listings from either provider carry no category in the source, so they are assigned the default
-  category and carry no attributes. When it fails, the search still returns the sample results and names the failed source.
+- **Live model tool calling** is verified with Google AI Studio (`gemini-3.1-flash-lite` via the OpenAI-compatible endpoint). Offline mode remains available when `AI_CHAT_PROVIDER=none`.
+- **Live source** (`serper`) is optional (`LIVE_SOURCE_ENABLED=false` by default in `.env.example`). Serper listings are assigned the default category, have basic attributes (`wireless`, `anc`, `foldable`, `battery_hours`) extracted from titles, are prioritized ahead of sample-only results when present, and are cached in `LiveProductCache` (up to 500 entries) so `/api/products/{id}` and `/api/compare` work for `live-*` items. When a live source fails, the search returns sample results with a warning.
 - **Review themes are fixed and headphone-flavoured.** The lexicon (battery, comfort, sound, build quality, connectivity)
   is not per category.
 - **Knowledge layout is strict.** A guide must sit in a category folder under `data/knowledge/`. A file placed directly in

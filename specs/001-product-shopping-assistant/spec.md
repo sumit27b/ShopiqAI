@@ -255,7 +255,7 @@ The app operator triggers ingestion of the knowledge-base documents from the loc
 
 - The product is category-agnostic. Categories are data (`data/categories.json`), and headphones is the sample category. Adding a category needs no code change (see Amendment 1).
 - The shopper is a single local user. No login, roles, or multi-tenant use (PRD Section 5).
-- The sample catalogue is the primary source. The optional live source is off by default, and the demo states clearly when it is not used (PRD decision D2).
+- The sample catalogue provides baseline products, while the live source (`serper`) is prioritized at the top of search results when enabled and returning listings; if unavailable, search falls back to the sample catalogue with a warning (PRD decision D2).
 - No live price guarantee or price alert is offered. Prices are the listed value at the time shown (PRD Section 4).
 - The assistant works without a language model in offline mode. When a model is configured, it is chosen through configuration and must not be hard-wired into the product (PRD decision D1, Section 5).
 - Knowledge-base content is written for this product, or reused only where its licence permits reproduction (PRD decision D4).
