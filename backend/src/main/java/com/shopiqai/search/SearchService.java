@@ -136,7 +136,6 @@ public class SearchService {
     private static String plain(BigDecimal amount) {
         return amount.stripTrailingZeros().toPlainString();
     }
-
     static boolean hasLiveListing(ScoredProduct product) {
         return product.listings().stream().anyMatch(l -> !l.isSample());
     }
