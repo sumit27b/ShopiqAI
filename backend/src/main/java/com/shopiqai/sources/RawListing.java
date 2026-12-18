@@ -22,7 +22,8 @@ public record RawListing(
         String currency,
         Instant retrievedAt,
         Map<String, Object> attributes,
-        String imageUrl) {
+        String imageUrl,
+        String productUrl) {
 
     public RawListing {
         attributes = AttributeValues.normalise(attributes);
@@ -38,6 +39,20 @@ public record RawListing(
             String currency,
             Instant retrievedAt,
             Map<String, Object> attributes) {
-        this(sourceProductId, category, brand, model, title, price, currency, retrievedAt, attributes, null);
+        this(sourceProductId, category, brand, model, title, price, currency, retrievedAt, attributes, null, null);
+    }
+
+    public RawListing(
+            String sourceProductId,
+            String category,
+            String brand,
+            String model,
+            String title,
+            BigDecimal price,
+            String currency,
+            Instant retrievedAt,
+            Map<String, Object> attributes,
+            String imageUrl) {
+        this(sourceProductId, category, brand, model, title, price, currency, retrievedAt, attributes, imageUrl, null);
     }
 }

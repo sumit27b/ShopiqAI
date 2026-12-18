@@ -17,7 +17,19 @@ export function ListingList({ listings }: { listings: Listing[] }) {
               <SourceBadge label={listing.sourceLabel} retrievedAt={listing.retrievedAt} />
             </div>
           </div>
-          <p className="shrink-0 text-base font-semibold tabular-nums text-slate-900">{formatINR(listing.price)}</p>
+          <div className="flex shrink-0 items-center gap-3">
+            {listing.productUrl && /^https?:\/\//i.test(listing.productUrl) && (
+              <a
+                href={listing.productUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-semibold text-teal-800 underline-offset-4 hover:text-teal-950 hover:underline"
+              >
+                Open listing ↗
+              </a>
+            )}
+            <p className="text-base font-semibold tabular-nums text-slate-900">{formatINR(listing.price)}</p>
+          </div>
         </li>
       ))}
     </ul>

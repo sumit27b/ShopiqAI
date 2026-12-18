@@ -6,7 +6,7 @@ import {
   ReviewInsightsPanel,
   ScoreBreakdown,
 } from '../components/product';
-import { Alert, Button, Card, LoadingState, SourceBadge } from '../components/ui';
+import { Alert, Button, buttonClassName, Card, LoadingState, SourceBadge } from '../components/ui';
 import { useCategories } from '../hooks/CategoriesContext';
 import { MAX_COMPARE, useCompareSelection } from '../hooks/CompareSelection';
 import { useAsync } from '../hooks/useAsync';
@@ -87,8 +87,18 @@ export function ProductPage() {
                   <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-800">{product.brand}</p>
                   <h1 className="mt-1 text-3xl font-semibold text-stone-900">{product.displayName}</h1>
                   <p className="mt-3 text-4xl font-semibold tabular-nums tracking-tight text-stone-900">{formatINR(bestListing.price)}</p>
-                  <div className="mt-2">
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
                     <SourceBadge label={bestListing.sourceLabel} retrievedAt={bestListing.retrievedAt} />
+                    {bestListing.productUrl && /^https?:\/\//i.test(bestListing.productUrl) && (
+                      <a
+                        href={bestListing.productUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={buttonClassName({ size: 'sm', variant: 'secondary' })}
+                      >
+                        Visit store ↗
+                      </a>
+                    )}
                   </div>
                 </div>
               </div>

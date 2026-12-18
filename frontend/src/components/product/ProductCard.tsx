@@ -92,16 +92,28 @@ export function ProductCard({
       )}
 
       <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2.5">
-        <Link
-          to={`/products/${encodeURIComponent(product.id)}`}
-          className="group/link inline-flex items-center gap-1 text-sm font-semibold text-teal-800 underline-offset-4 hover:text-teal-950 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-        >
-          View details
-          <span aria-hidden="true" className="transition-transform duration-200 group-hover/link:translate-x-0.5">
-            →
-          </span>
-          <span className="sr-only"> for {product.displayName}</span>
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link
+            to={`/products/${encodeURIComponent(product.id)}`}
+            className="group/link inline-flex items-center gap-1 text-sm font-semibold text-teal-800 underline-offset-4 hover:text-teal-950 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+          >
+            View details
+            <span aria-hidden="true" className="transition-transform duration-200 group-hover/link:translate-x-0.5">
+              →
+            </span>
+            <span className="sr-only"> for {product.displayName}</span>
+          </Link>
+          {bestListing.productUrl && /^https?:\/\//i.test(bestListing.productUrl) && (
+            <a
+              href={bestListing.productUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-medium text-stone-500 underline-offset-4 hover:text-teal-800 hover:underline"
+            >
+              Store ↗
+            </a>
+          )}
+        </div>
         {onToggleCompare && (
           <div className="flex items-center gap-2">
             <input

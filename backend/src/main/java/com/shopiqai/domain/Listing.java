@@ -21,7 +21,8 @@ public record Listing(
         BigDecimal price,
         String currency,
         Instant retrievedAt,
-        String imageUrl) {
+        String imageUrl,
+        String productUrl) {
 
     public static final String SAMPLE_SOURCE = "sample";
     public static final String SAMPLE_LABEL = "Sample data";
@@ -34,23 +35,28 @@ public record Listing(
             BigDecimal price,
             String currency,
             Instant retrievedAt) {
-        this(source, sourceLabel, sourceProductId, title, price, currency, retrievedAt, null);
+        this(source, sourceLabel, sourceProductId, title, price, currency, retrievedAt, null, null);
     }
 
     public static Listing sample(String sourceProductId, String title, BigDecimal price, String currency,
                                  Instant retrievedAt) {
-        return new Listing(SAMPLE_SOURCE, SAMPLE_LABEL, sourceProductId, title, price, currency, retrievedAt, null);
+        return new Listing(SAMPLE_SOURCE, SAMPLE_LABEL, sourceProductId, title, price, currency, retrievedAt, null, null);
     }
 
     public static Listing live(String sourceName, String sourceProductId, String title, BigDecimal price,
                                String currency, Instant retrievedAt) {
-        return live(sourceName, sourceProductId, title, price, currency, retrievedAt, null);
+        return live(sourceName, sourceProductId, title, price, currency, retrievedAt, null, null);
     }
 
     public static Listing live(String sourceName, String sourceProductId, String title, BigDecimal price,
                                String currency, Instant retrievedAt, String imageUrl) {
+        return live(sourceName, sourceProductId, title, price, currency, retrievedAt, imageUrl, null);
+    }
+
+    public static Listing live(String sourceName, String sourceProductId, String title, BigDecimal price,
+                               String currency, Instant retrievedAt, String imageUrl, String productUrl) {
         return new Listing("live:" + sourceName, "Live: " + sourceName, sourceProductId, title, price, currency,
-                retrievedAt, imageUrl);
+                retrievedAt, imageUrl, productUrl);
     }
 
     public boolean isSample() {

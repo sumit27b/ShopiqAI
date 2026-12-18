@@ -64,9 +64,9 @@ public class SerperShoppingAdapter implements ProductSourceAdapter {
 
     /** One item from the {@code shopping} array. Unknown fields are ignored. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record ShoppingItem(String title, String source, String price, String productId, String imageUrl) {
+    public record ShoppingItem(String title, String source, String price, String productId, String imageUrl, String link) {
         public ShoppingItem(String title, String source, String price, String productId) {
-            this(title, source, price, productId, null);
+            this(title, source, price, productId, null, null);
         }
     }
 
@@ -160,8 +160,9 @@ public class SerperShoppingAdapter implements ProductSourceAdapter {
         BigDecimal price = parsePrice(item.price());
         String currency = item.price() != null && item.price().contains(RUPEE) ? CURRENCY : null;
         String imageUrl = isBlank(item.imageUrl()) ? null : item.imageUrl().trim();
+        String productUrl = isBlank(item.link()) ? null : item.link().trim();
         return new RawListing(item.productId(), defaultCategory, brand, model, displayTitle, price, currency,
-                retrievedAt, extractAttributes(title), imageUrl);
+                retrievedAt, extractAttributes(title), imageUrl, productUrl);
     }
 
     /** Extracts basic headphone attributes from the product title so live results can be scored fairly. */
