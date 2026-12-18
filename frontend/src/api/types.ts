@@ -184,11 +184,21 @@ export interface BasketRequest {
   requirements?: BasketRequirements;
 }
 
+/** The search on the page: what was asked and the results shown, so the assistant answers about them. */
+export interface AssistantContext {
+  query: string;
+  category?: string;
+  minBudget?: number | null;
+  budget?: number | null;
+  products: { id: string; name: string; price: number; score?: number }[];
+}
+
 export interface AssistantRequest {
   message: string;
   category?: string;
   /** Ids of the products the user selected for comparison (at most three). */
   productIds?: string[];
+  context?: AssistantContext;
 }
 
 export interface Citation {

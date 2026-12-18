@@ -84,6 +84,17 @@ public class AssistantService {
      */
     public void chat(String sessionId, String message, String category, List<String> productIds,
                      Consumer<AssistantEvent> sink) {
+        chat(sessionId, message, category, productIds, null, sink);
+    }
+
+    /**
+     * As above, and the search request and results the user is looking at are described to the model, so that
+     * questions such as "which is the best value?" are answered about those results.
+     *
+     * @param context the search on the page, or null when there is none
+     */
+    public void chat(String sessionId, String message, String category, List<String> productIds,
+                     SearchContext context, Consumer<AssistantEvent> sink) {
         String text = message == null ? "" : message.trim();
         if (text.isEmpty()) {
             sink.accept(new AssistantEvent.Error("Type a question first."));
@@ -120,6 +131,9 @@ public class AssistantService {
 
         List<ChatTurn> turns = new ArrayList<>();
         turns.add(ChatTurn.system(SYSTEM_PROMPT));
+        if (context != null) {
+            turns.add(ChatTurn.system(contextNote(context)));
+        }
         if (!productIds.isEmpty()) {
             turns.add(ChatTurn.system(selectionNote(productIds)));
         }
@@ -148,6 +162,42 @@ public class AssistantService {
             log.warn("Assistant call failed ({})", e.getClass().getSimpleName());
             sink.accept(new AssistantEvent.Error(UNAVAILABLE));
         }
+    }
+
+    static String contextNote(SearchContext context) {
+        StringBuilder note = new StringBuilder("The user is looking at search results on the page.");
+        if (context.query() != null && !context.query().isBlank()) {
+            note.append(" Search request: \"").append(context.query()).append("\".");
+        }
+        if (context.minBudget() != null || context.budget() != null) {
+            note.append(" Price asked: ");
+            if (context.minBudget() != null) note.append("from ₹").append(plain(context.minBudget())).append(' ');
+            if (context.budget() != null) note.append("up to ₹").append(plain(context.budget()));
+            note.append('.');
+        }
+        if (context.products().isEmpty()) {
+            note.append(" No products are shown on the page for this request.");
+        } else {
+            note.append(" Results shown, best first:\n");
+            int n = 1;
+            for (SearchContext.Shown shown : context.products()) {
+                note.append('[').append(n++).append("] id=").append(shown.id())
+                        .append(" \"").append(shown.name()).append("\" price ₹")
+                        .append(shown.price() == null ? "unknown" : plain(shown.price()));
+                if (shown.score() != null) note.append(" value score ").append(shown.score()).append("/100");
+                note.append('\n');
+            }
+        }
+        note.append("When the user says 'these', 'this', 'the best value' or asks about the results, answer about the ")
+                .append("products listed above only, and refer to them by their number. Use get_product_details or ")
+                .append("compare_products with their ids for more detail. For a different search, call search_products ")
+                .append("with the search text above and the category shown. Use only the prices and scores listed or ")
+                .append("returned by a tool; never invent them.");
+        return note.toString();
+    }
+
+    private static String plain(java.math.BigDecimal amount) {
+        return amount.stripTrailingZeros().toPlainString();
     }
 
     static String selectionNote(List<String> productIds) {

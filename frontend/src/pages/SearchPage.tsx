@@ -74,6 +74,23 @@ export function SearchPage() {
     [aiState],
   );
 
+  // What the assistant should answer about: the request and the results on screen, best first.
+  const assistantContext = useMemo(() => {
+    if (state.status !== 'ready') return undefined;
+    return {
+      query: q,
+      category: categoryKey,
+      minBudget: state.data.interpreted.minBudget,
+      budget: state.data.interpreted.budget,
+      products: state.data.results.slice(0, 6).map((product) => ({
+        id: product.id,
+        name: product.displayName,
+        price: product.bestListing.price,
+        score: product.score.total,
+      })),
+    };
+  }, [state, q, categoryKey]);
+
   const sortedResults = useMemo(() => {
     if (state.status !== 'ready') return [];
     const items = [...state.data.results];
@@ -267,7 +284,11 @@ export function SearchPage() {
         </div>
       )}
 
-      <AssistantPanel category={categoryKey} selectedIds={selectedIds} />
+      <AssistantPanel
+        category={categoryKey}
+        selectedIds={selectedIds}
+        context={assistantContext}
+      />
     </div>
   );
 }

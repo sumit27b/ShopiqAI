@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../api/client';
 import { streamAssistant } from '../../api/shopiqApi';
-import type { AssistantEvent, AssistantRequest } from '../../api/types';
+import type { AssistantContext, AssistantEvent, AssistantRequest } from '../../api/types';
 import { applyAssistantEvent, assistantPlaceholder, type ChatMessage, userMessage } from '../../lib/assistantState';
 import { getSessionId } from '../../lib/session';
 import { Button, Disclaimer } from '../ui';
@@ -22,6 +22,8 @@ export interface AssistantPanelProps {
   category?: string;
   /** Products the user selected for comparison. Sent with each question so the assistant can compare them. */
   selectedIds?: string[];
+  /** The search and results on the page. Sent with each question so answers are about them. */
+  context?: AssistantContext;
 }
 
 const UNAVAILABLE = 'Assistant unavailable, try again.';
@@ -36,7 +38,7 @@ const inputClass =
  * about the results on the page and, when products are selected, can compare them. Answers stream in with
  * the catalogue tools they used and their sources. If a question fails, its text goes back in the input.
  */
-export function AssistantPanel({ send = streamAssistant, category, selectedIds = [] }: AssistantPanelProps) {
+export function AssistantPanel({ send = streamAssistant, category, selectedIds = [], context }: AssistantPanelProps) {
   const [sessionId] = useState(getSessionId);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
@@ -68,6 +70,7 @@ export function AssistantPanel({ send = streamAssistant, category, selectedIds =
       message: text,
       ...(category ? { category } : {}),
       ...(selectedIds.length > 0 ? { productIds: selectedIds } : {}),
+      ...(context ? { context } : {}),
     };
     try {
       await send(sessionId, request, (ev) => patchMessage(assistantId, (m) => applyAssistantEvent(m, ev)));
