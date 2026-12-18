@@ -43,7 +43,7 @@ public class AssistantService {
             1. For buying advice and specification terms, use the numbered knowledge-base excerpts and cite them inline like [1]. If a general buying question is not covered by the excerpts and cannot be answered by the catalogue tools, say the knowledge base does not cover it. Do not guess.
             2. For product searches, prices, specs, comparisons, value scores, or basket recommendations, always call the provided tools (`search_products`, `get_product_details`, `compare_products`, `optimise_basket`). Never invent or guess a price, score, or product.
             3. When `search_products` returns live store listings alongside sample data, highlight the best live options first (with their exact price in ₹, store/source label, and value score) and mention notable sample or budget alternatives if helpful.
-            4. Use `compare_products` or `get_product_details` when the user asks for a comparison, deep dive, or trade-offs between specific models.
+            4. Use `compare_products` (with 2 to 3 valid product IDs) or `get_product_details` (with 1 product ID) when the user asks for a comparison, deep dive, or trade-offs between specific models. Note that live Serper listings (`live-*`) can be any product type (e.g. laptops, shoes, phones, monitors, headphones) even when the fallback category label is `headphones`—always compare the actual products by their names, prices, stores, and available details, and ignore irrelevant `headphones` attributes when the products are another type.
             5. Keep answers well-structured, concise, and practical. Note that text is model-generated and prices come from the listed source and retrieval time.
             """;
 
@@ -188,10 +188,12 @@ public class AssistantService {
                 note.append('\n');
             }
         }
-        note.append("When the user says 'these', 'this', 'the best value' or asks about the results, answer about the ")
-                .append("products listed above only, and refer to them by their number. Use get_product_details or ")
-                .append("compare_products with their ids for more detail. For a different search, call search_products ")
-                .append("with the search text above and the category shown. Use only the prices and scores listed or ")
+        note.append("When the user asks a follow-up question (such as 'these', 'this', 'best value', 'most comfort?', or 'which is best?'), ")
+                .append("answer about the products listed above on the page first—do NOT switch to a different product type like headphones. ")
+                .append("Use get_product_details (1 id) or compare_products (2 to 3 ids) with the exact ids above if needed. ")
+                .append("Only call search_products if the user explicitly asks to search for more or different items, and always keep the ")
+                .append("current search topic ('").append(context.query() == null ? "" : context.query())
+                .append("') in the query so the product type does not change. Use only the prices and scores listed or ")
                 .append("returned by a tool; never invent them.");
         return note.toString();
     }

@@ -11,8 +11,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -45,11 +48,27 @@ public class SerperShoppingAdapter implements ProductSourceAdapter {
     static final String SEARCH_TYPE = "shopping";
     /** Brand is the first word of the title, and the model is the rest, capped to keep rows readable. */
     static final int MAX_MODEL_CHARS = 120;
+    private static final int MAX_CACHED_QUERIES = 50;
+    private static final Duration CACHE_TTL = Duration.ofMinutes(5);
     private static final Pattern BATTERY_HOURS_PATTERN = Pattern.compile("\\b(\\d{1,3})\\s*(?:h|hr|hrs|hour|hours)\\b", Pattern.CASE_INSENSITIVE);
+
+    private record CachedResult(List<RawListing> listings, Instant expiresAt) {}
+
+    private final Map<String, CachedResult> queryCache = Collections.synchronizedMap(
+            new LinkedHashMap<>(MAX_CACHED_QUERIES, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, CachedResult> eldest) {
+                    return size() > MAX_CACHED_QUERIES;
+                }
+            });
 
     /** One item from the {@code shopping} array. Unknown fields are ignored. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record ShoppingItem(String title, String source, String price, String productId) {}
+    public record ShoppingItem(String title, String source, String price, String productId, String imageUrl) {
+        public ShoppingItem(String title, String source, String price, String productId) {
+            this(title, source, price, productId, null);
+        }
+    }
 
     /** The response body. Other fields, such as credits and search parameters, are ignored. */
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -93,6 +112,12 @@ public class SerperShoppingAdapter implements ProductSourceAdapter {
     @Override
     public List<RawListing> fetch(String query) {
         String text = query == null || query.isBlank() ? "headphones" : query.trim();
+        String cacheKey = text.toLowerCase(Locale.ROOT);
+        Instant now = Instant.now();
+        CachedResult cached = queryCache.get(cacheKey);
+        if (cached != null && now.isBefore(cached.expiresAt())) {
+            return cached.listings();
+        }
         ShoppingResponse body = client.post()
                 .uri("/shopping")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -102,7 +127,9 @@ public class SerperShoppingAdapter implements ProductSourceAdapter {
         if (body == null || body.shopping() == null) {
             return List.of();
         }
-        return toListings(body.shopping(), Instant.now());
+        List<RawListing> listings = toListings(body.shopping(), now);
+        queryCache.put(cacheKey, new CachedResult(listings, now.plus(CACHE_TTL)));
+        return listings;
     }
 
     /** The fixed request body: India, English, shopping results, ten per query. */
@@ -132,8 +159,9 @@ public class SerperShoppingAdapter implements ProductSourceAdapter {
         String displayTitle = isBlank(item.source()) ? title : title + " (" + item.source().trim() + ")";
         BigDecimal price = parsePrice(item.price());
         String currency = item.price() != null && item.price().contains(RUPEE) ? CURRENCY : null;
+        String imageUrl = isBlank(item.imageUrl()) ? null : item.imageUrl().trim();
         return new RawListing(item.productId(), defaultCategory, brand, model, displayTitle, price, currency,
-                retrievedAt, extractAttributes(title));
+                retrievedAt, extractAttributes(title), imageUrl);
     }
 
     /** Extracts basic headphone attributes from the product title so live results can be scored fairly. */

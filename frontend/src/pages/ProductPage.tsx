@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { productDetails } from '../api/shopiqApi';
 import {
@@ -12,6 +13,7 @@ import { useAsync } from '../hooks/useAsync';
 import { attributeRows } from '../lib/attributes';
 import { findCategory } from '../lib/categories';
 import { formatINR } from '../lib/format';
+import { getLastSearchRequest } from '../lib/searchCache';
 
 function parsePriorities(text: string | null): string[] {
   return (text ?? '')
@@ -33,6 +35,7 @@ export function ProductPage() {
   const priorityKey = priorities.join(',');
   const state = useAsync(() => productDetails(id, priorities), [id, priorityKey], id !== '');
   const { isSelected, toggle, limitReached } = useCompareSelection();
+  const [imageFailed, setImageFailed] = useState(false);
 
   if (state.status === 'idle' || state.status === 'loading') {
     return <LoadingState>Loading product…</LoadingState>;
@@ -44,7 +47,7 @@ export function ProductPage() {
         <Alert tone="error" title="Product unavailable">
           {state.error}
         </Alert>
-        <Link to="/" className={textLinkClass}>
+        <Link to="/" state={getLastSearchRequest() ?? undefined} className={textLinkClass}>
           Back to search
         </Link>
       </div>
@@ -60,7 +63,7 @@ export function ProductPage() {
   return (
     <div className="space-y-6">
       <nav aria-label="Breadcrumb">
-        <Link to="/" className={textLinkClass}>
+        <Link to="/" state={getLastSearchRequest() ?? undefined} className={textLinkClass}>
           <span aria-hidden="true">←</span> Back to search
         </Link>
       </nav>
@@ -69,12 +72,24 @@ export function ProductPage() {
         <div className="min-w-0 space-y-6">
           <Card>
             <header className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-800">{product.brand}</p>
-                <h1 className="mt-1 text-3xl font-semibold text-stone-900">{product.displayName}</h1>
-                <p className="mt-3 text-4xl font-semibold tabular-nums tracking-tight text-stone-900">{formatINR(bestListing.price)}</p>
-                <div className="mt-2">
-                  <SourceBadge label={bestListing.sourceLabel} retrievedAt={bestListing.retrievedAt} />
+              <div className="flex min-w-0 flex-1 flex-wrap items-start gap-4">
+                {bestListing.imageUrl && !imageFailed && (
+                  <div className="flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-stone-200/80 bg-stone-50 p-2">
+                    <img
+                      src={bestListing.imageUrl}
+                      alt={product.displayName}
+                      onError={() => setImageFailed(true)}
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-800">{product.brand}</p>
+                  <h1 className="mt-1 text-3xl font-semibold text-stone-900">{product.displayName}</h1>
+                  <p className="mt-3 text-4xl font-semibold tabular-nums tracking-tight text-stone-900">{formatINR(bestListing.price)}</p>
+                  <div className="mt-2">
+                    <SourceBadge label={bestListing.sourceLabel} retrievedAt={bestListing.retrievedAt} />
+                  </div>
                 </div>
               </div>
               <Button

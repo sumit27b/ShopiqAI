@@ -1,13 +1,13 @@
 import type { Understood } from '../../api/types';
-import { Badge, Card } from '../ui';
+import { Badge, MarkdownText } from '../ui';
 
 function sourceLabel(by: Understood): string {
   return by === 'ai' ? 'AI' : 'Rule-based';
 }
 
 /**
- * The short summary of the results, and who produced each part: the language model, or the built-in rules.
- * When no model is configured on the server, the card says so, so a rule-based result is never mistaken for AI.
+ * The short summary of the results, highlighted with an animated neon/sparkling border so it stands
+ * out clearly above the product grid.
  */
 export function AiSummary({
   summary,
@@ -21,19 +21,26 @@ export function AiSummary({
   aiAvailable: boolean;
 }) {
   return (
-    <Card className="space-y-3 border-l-4 border-l-teal-600 p-4" aria-label="AI summary">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-teal-800">Summary</span>
-        <Badge tone={summarizedBy === 'ai' ? 'info' : 'neutral'}>Summary: {sourceLabel(summarizedBy)}</Badge>
-        <Badge tone={understoodBy === 'ai' ? 'info' : 'neutral'}>Request read by: {sourceLabel(understoodBy)}</Badge>
+    <div className="ai-sparkle-border rounded-3xl p-[1.5px]" aria-label="AI summary">
+      <div className="space-y-2.5 rounded-[calc(1.5rem-1.5px)] bg-gradient-to-br from-white via-teal-50/35 to-amber-50/25 p-4 backdrop-blur-md">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-teal-700 to-emerald-600 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white shadow-sm">
+            <span aria-hidden="true" className="ai-sparkle-icon">
+              ✦
+            </span>
+            AI Summary
+          </span>
+          <Badge tone={summarizedBy === 'ai' ? 'info' : 'neutral'}>Summary: {sourceLabel(summarizedBy)}</Badge>
+          <Badge tone={understoodBy === 'ai' ? 'info' : 'neutral'}>Request read by: {sourceLabel(understoodBy)}</Badge>
+        </div>
+        <MarkdownText text={summary} />
+        {!aiAvailable && (
+          <p className="text-xs text-stone-500">
+            No language model is configured on the server, so the request was read with the built-in rules. Set
+            AI_CHAT_PROVIDER to enable AI.
+          </p>
+        )}
       </div>
-      <p className="text-sm leading-6 text-stone-800">{summary}</p>
-      {!aiAvailable && (
-        <p className="text-xs text-stone-500">
-          No language model is configured on the server, so the request was read with the built-in rules. Set
-          AI_CHAT_PROVIDER to enable AI.
-        </p>
-      )}
-    </Card>
+    </div>
   );
 }

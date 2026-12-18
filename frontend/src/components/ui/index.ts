@@ -8,6 +8,7 @@ export { Card } from './Card';
 export { Disclaimer } from './Disclaimer';
 export { EmptyState } from './EmptyState';
 export { LoadingState } from './LoadingState';
+export { MarkdownText } from './MarkdownText';
 export { ProgressBar } from './ProgressBar';
 export { SelectField } from './SelectField';
 export type { SelectFieldProps, SelectOption } from './SelectField';

@@ -128,7 +128,7 @@ public class CandidateBuilder {
     private void attach(Category category, String sourceName, RawListing raw, List<Product> products,
                         List<ReviewFlag> flags) {
         Listing listing = Listing.live(sourceName, raw.sourceProductId(), raw.title(), raw.price(), raw.currency(),
-                raw.retrievedAt());
+                raw.retrievedAt(), raw.imageUrl());
         Identity incoming = new Identity(raw.brand(), raw.model(), raw.title());
 
         int mergeIndex = -1;

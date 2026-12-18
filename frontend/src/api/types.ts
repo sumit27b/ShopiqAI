@@ -38,6 +38,7 @@ export interface Listing {
   price: number;
   currency: string;
   retrievedAt: string;
+  imageUrl?: string | null;
 }
 
 export interface ScoreFactor {

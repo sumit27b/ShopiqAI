@@ -20,20 +20,37 @@ public record Listing(
         String title,
         BigDecimal price,
         String currency,
-        Instant retrievedAt) {
+        Instant retrievedAt,
+        String imageUrl) {
 
     public static final String SAMPLE_SOURCE = "sample";
     public static final String SAMPLE_LABEL = "Sample data";
 
+    public Listing(
+            String source,
+            String sourceLabel,
+            String sourceProductId,
+            String title,
+            BigDecimal price,
+            String currency,
+            Instant retrievedAt) {
+        this(source, sourceLabel, sourceProductId, title, price, currency, retrievedAt, null);
+    }
+
     public static Listing sample(String sourceProductId, String title, BigDecimal price, String currency,
                                  Instant retrievedAt) {
-        return new Listing(SAMPLE_SOURCE, SAMPLE_LABEL, sourceProductId, title, price, currency, retrievedAt);
+        return new Listing(SAMPLE_SOURCE, SAMPLE_LABEL, sourceProductId, title, price, currency, retrievedAt, null);
     }
 
     public static Listing live(String sourceName, String sourceProductId, String title, BigDecimal price,
                                String currency, Instant retrievedAt) {
+        return live(sourceName, sourceProductId, title, price, currency, retrievedAt, null);
+    }
+
+    public static Listing live(String sourceName, String sourceProductId, String title, BigDecimal price,
+                               String currency, Instant retrievedAt, String imageUrl) {
         return new Listing("live:" + sourceName, "Live: " + sourceName, sourceProductId, title, price, currency,
-                retrievedAt);
+                retrievedAt, imageUrl);
     }
 
     public boolean isSample() {

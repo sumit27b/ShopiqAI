@@ -5,6 +5,7 @@ import type { AssistantContext, AssistantEvent, AssistantRequest } from '../../a
 import { applyAssistantEvent, assistantPlaceholder, type ChatMessage, userMessage } from '../../lib/assistantState';
 import { getSessionId } from '../../lib/session';
 import { Button, Disclaimer } from '../ui';
+import { MarkdownText } from '../ui';
 import { CitationList } from './CitationList';
 import { ToolActivity } from './ToolActivity';
 
@@ -28,10 +29,21 @@ export interface AssistantPanelProps {
 
 const UNAVAILABLE = 'Assistant unavailable, try again.';
 const COMPARE_PROMPT = 'Compare the selected products and tell me which fits best, with the main trade-offs.';
-const SUGGESTIONS = ['Which of these is the best value?', 'Explain the value score'];
+const SUGGESTIONS = [
+  'Which of these is the best value?',
+  'Spot any hidden trade-offs before I buy',
+  'Is it worth stretching my budget?',
+  'Explain the value score',
+];
+const TYPING_PROMPTS = [
+  'Which one is actually worth the price?',
+  'Spot any hidden trade-offs before I buy...',
+  'Compare the top 2 picks for everyday use',
+  'Should I stretch my budget or save here?',
+];
 
 const inputClass =
-  'h-11 min-w-0 flex-1 rounded-full border border-stone-200 bg-white px-4 text-sm text-stone-900 shadow-sm placeholder:text-stone-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20';
+  'h-11 min-w-0 flex-1 rounded-full border border-teal-200/80 bg-white px-4 text-sm text-stone-900 shadow-sm placeholder:text-stone-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20';
 
 /**
  * The buying assistant, shown inside the page it helps with rather than in a separate drawer. It answers
@@ -43,8 +55,44 @@ export function AssistantPanel({ send = streamAssistant, category, selectedIds =
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [typedPlaceholder, setTypedPlaceholder] = useState('');
   const nextId = useRef(0);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (input !== '' || messages.length > 0) return;
+    let promptIdx = 0;
+    let charIdx = 0;
+    let deleting = false;
+    let timeoutId: number;
+
+    const tick = () => {
+      const target = TYPING_PROMPTS[promptIdx] ?? '';
+      if (!deleting) {
+        charIdx++;
+        setTypedPlaceholder(target.slice(0, charIdx));
+        if (charIdx >= target.length) {
+          deleting = true;
+          timeoutId = window.setTimeout(tick, 1800);
+          return;
+        }
+        timeoutId = window.setTimeout(tick, 38);
+      } else {
+        charIdx--;
+        setTypedPlaceholder(target.slice(0, Math.max(0, charIdx)));
+        if (charIdx <= 0) {
+          deleting = false;
+          promptIdx = (promptIdx + 1) % TYPING_PROMPTS.length;
+          timeoutId = window.setTimeout(tick, 350);
+          return;
+        }
+        timeoutId = window.setTimeout(tick, 20);
+      }
+    };
+
+    timeoutId = window.setTimeout(tick, 400);
+    return () => window.clearTimeout(timeoutId);
+  }, [input, messages.length]);
 
   useEffect(() => {
     if (messages.length > 0) {
@@ -95,14 +143,23 @@ export function AssistantPanel({ send = streamAssistant, category, selectedIds =
   return (
     <section
       aria-labelledby="assistant-heading"
-      className="space-y-4 rounded-2xl border border-l-4 border-white/80 border-l-teal-600 bg-white/85 p-4 shadow-[0_16px_40px_-28px_rgba(15,118,110,0.45)] sm:p-5"
+      className="ai-sparkle-border rounded-3xl p-[1.5px]"
     >
-      <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="assistant-heading" className="text-base font-semibold text-stone-900">
-          Ask about these results
-        </h2>
-        <p className="text-xs text-stone-500">Answers come from the catalogue tools and cite their sources.</p>
-      </header>
+      <div className="space-y-3.5 rounded-[calc(1.5rem-1.5px)] bg-gradient-to-br from-white via-white to-teal-50/45 p-4 backdrop-blur-md sm:p-5">
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="relative flex size-2.5" aria-hidden="true">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-emerald-500" />
+            </span>
+            <h2 id="assistant-heading" className="text-base font-semibold text-stone-900">
+              Ask about these results
+            </h2>
+          </div>
+          <p className="text-xs text-stone-500">
+            Before you decide — check hidden trade-offs, price-vs-spec gaps, or get a quick verdict.
+          </p>
+        </header>
 
       {messages.length > 0 && (
         <div className="max-h-96 space-y-4 overflow-y-auto pr-1" aria-live="polite">
@@ -146,7 +203,11 @@ export function AssistantPanel({ send = streamAssistant, category, selectedIds =
           value={input}
           onChange={(e) => setInput(e.target.value)}
           maxLength={1000}
-          placeholder={canCompare ? 'e.g. Which of my selected products has the better battery?' : 'e.g. Which of these is quietest?'}
+          placeholder={
+            canCompare
+              ? 'Compare my selected products — which one is the smarter buy?'
+              : typedPlaceholder || 'Ask about trade-offs, best value, or which to pick...'
+          }
           className={inputClass}
         />
         <Button type="submit" loading={busy} disabled={input.trim() === ''}>
@@ -154,6 +215,7 @@ export function AssistantPanel({ send = streamAssistant, category, selectedIds =
         </Button>
       </form>
       <Disclaimer />
+      </div>
     </section>
   );
 }
@@ -170,11 +232,12 @@ function AnswerBlock({ message }: { message: ChatMessage }) {
   }
   return (
     <div className="space-y-2 border-l-2 border-teal-200 pl-3">
-      {(message.text || message.status === 'streaming') && (
-        <p className="whitespace-pre-wrap text-sm leading-6 text-stone-800">
-          {message.text || 'Thinking…'}
-        </p>
-      )}
+      {(message.text || message.status === 'streaming') &&
+        (message.text ? (
+          <MarkdownText text={message.text} />
+        ) : (
+          <p className="text-sm leading-6 text-stone-500">Thinking…</p>
+        ))}
       {message.tools.length > 0 && <ToolActivity tools={message.tools} />}
       <CitationList citations={message.citations} />
       {message.status === 'error' && message.error && (

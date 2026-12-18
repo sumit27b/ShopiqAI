@@ -82,8 +82,8 @@ app:
     # http: a plain JSON listings API. serper: the Serper Google Shopping API (needs api-key).
     provider: ${LIVE_SOURCE_PROVIDER:http}
     api-key: ${LIVE_SOURCE_API_KEY:}
-    connect-timeout: 2s
-    read-timeout: 3s
+    connect-timeout: 5s
+    read-timeout: 10s
   assistant:
     max-requests-per-session: 40
     history-window: 6

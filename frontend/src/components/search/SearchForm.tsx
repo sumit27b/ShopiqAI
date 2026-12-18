@@ -65,13 +65,13 @@ export function SearchForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className={`grid gap-4 md:items-start ${showCategory ? 'md:grid-cols-[1fr_11rem_10rem_auto]' : 'md:grid-cols-[1fr_12rem_auto]'}`}
+      className={`grid gap-3 md:items-start ${showCategory ? 'md:grid-cols-[1fr_10rem_8.5rem_auto]' : 'md:grid-cols-[1fr_9.5rem_auto]'}`}
       aria-label="Search products"
     >
       <TextField
         label="What do you need?"
         name="query"
-        placeholder="Search any product via Serper (e.g. Sony headphones, iPhone 16, mechanical keyboard)"
+        placeholder="Search any product via Serper (e.g. Sony headphones, iPhone 16, laptop)"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         maxLength={300}
@@ -89,13 +89,11 @@ export function SearchForm({
         label="Budget (INR)"
         name="budget"
         inputMode="numeric"
-        placeholder="5000"
+        placeholder="e.g. 50000"
         value={budgetText}
         onChange={(e) => setBudgetText(e.target.value)}
-        hint="Optional. Leave blank to use a budget from your text, if any."
         error={budgetError}
       />
-      {/* Sits on the same row as the inputs: the label above them is 26px tall (20px line + 6px gap). */}
       <Button type="submit" loading={loading} size="md" className="md:mt-6.5">
         Search
       </Button>
