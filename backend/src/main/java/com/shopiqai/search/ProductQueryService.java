@@ -72,9 +72,15 @@ public class ProductQueryService {
         Category category = categories.find(product.get().category()).orElseThrow(() -> new IllegalStateException(
                 "Product " + id + " has unknown category '" + product.get().category() + "'"));
         List<String> keys = category.resolvePriorityKeys(priorities);
-        List<Product> pool = new ArrayList<>(catalog.loadProducts(category.key()));
-        if (catalogProduct.isEmpty()) {
-            pool.add(product.get());
+        boolean relevantToCategory = ProductScorer.isCategoryRelevant(category, product.get());
+        List<Product> pool;
+        if (catalogProduct.isEmpty() && !relevantToCategory) {
+            pool = List.of(product.get());
+        } else {
+            pool = new ArrayList<>(catalog.loadProducts(category.key()));
+            if (catalogProduct.isEmpty()) {
+                pool.add(product.get());
+            }
         }
         ScoredProduct scored = scorer.score(pool, null, keys).stream()
                 .filter(s -> s.id().equals(id))

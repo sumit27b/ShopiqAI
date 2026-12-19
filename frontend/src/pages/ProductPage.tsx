@@ -10,7 +10,7 @@ import { Alert, Button, buttonClassName, Card, LoadingState, SourceBadge } from 
 import { useCategories } from '../hooks/CategoriesContext';
 import { MAX_COMPARE, useCompareSelection } from '../hooks/CompareSelection';
 import { useAsync } from '../hooks/useAsync';
-import { attributeRows } from '../lib/attributes';
+import { attributeRows, hasRelevantCategorySpecs } from '../lib/attributes';
 import { findCategory } from '../lib/categories';
 import { formatINR } from '../lib/format';
 import { getLastSearchRequest } from '../lib/searchCache';
@@ -57,8 +57,9 @@ export function ProductPage() {
   const { product, insights } = state.data;
   const { bestListing, listings, score } = product;
   const selected = isSelected(product.id);
-  const hasCategory = findCategory(categories, product.category) !== undefined;
-  const specRows = attributeRows([product], categories);
+  const productCategory = findCategory(categories, product.category);
+  const showCategorySpecs = hasRelevantCategorySpecs(product, productCategory);
+  const specRows = showCategorySpecs ? attributeRows([product], categories) : [];
 
   return (
     <div className="space-y-6">
@@ -134,7 +135,7 @@ export function ProductPage() {
         <aside aria-label="Specifications" className="self-start lg:sticky lg:top-20">
           <Card>
             <h2 className="text-base font-semibold text-slate-900">Specifications</h2>
-            {hasCategory ? (
+            {showCategorySpecs ? (
               <dl className="mt-3 divide-y divide-slate-100 text-sm">
                 {specRows.map((row) => (
                   <div key={row.key} className="flex justify-between gap-4 py-2.5">
@@ -144,7 +145,21 @@ export function ProductPage() {
                 ))}
               </dl>
             ) : (
-              <p className="mt-3 text-sm text-slate-600">Specifications are not available for this category.</p>
+              <div className="mt-3 space-y-3 text-sm">
+                <dl className="divide-y divide-slate-100">
+                  <div className="flex justify-between gap-4 py-2.5">
+                    <dt className="text-slate-600">Brand</dt>
+                    <dd className="text-right font-medium text-slate-900">{product.brand}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2.5">
+                    <dt className="text-slate-600">Source</dt>
+                    <dd className="text-right font-medium text-slate-900">{bestListing.sourceLabel}</dd>
+                  </div>
+                </dl>
+                <p className="text-xs leading-relaxed text-slate-500">
+                  Category-specific specifications are not available for this live listing. Check the seller&apos;s store page for full details.
+                </p>
+              </div>
             )}
           </Card>
         </aside>

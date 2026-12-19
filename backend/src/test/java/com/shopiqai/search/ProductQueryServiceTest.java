@@ -1,6 +1,7 @@
 package com.shopiqai.search;
 
 import com.shopiqai.catalog.CatalogService;
+import com.shopiqai.domain.Listing;
 import com.shopiqai.domain.Product;
 import com.shopiqai.reviews.ReviewThemeAnalyzer;
 import com.shopiqai.scoring.ProductScorer;
@@ -10,7 +11,9 @@ import com.shopiqai.search.ProductQueryService.Comparison;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static com.shopiqai.support.Fixtures.headphoneAttributes;
@@ -99,5 +102,41 @@ class ProductQueryServiceTest {
         assertThatThrownBy(() -> service.details("1", List.of("foo")))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Unknown priority: foo. Use one of: battery, comfort, anc, travel, wireless.");
+    }
+
+    @Test
+    void liveNonHeadphoneProductUsesGeneralScoringWithoutHeadphoneWarnings() {
+        LiveProductCache cache = new LiveProductCache();
+        ProductQueryService withLive = new ProductQueryService(
+                catalog,
+                headphonesRegistry(),
+                new ProductScorer(headphonesRegistry(), new ValueScoreCalculator(), new ReviewThemeAnalyzer()),
+                new ReviewThemeAnalyzer(),
+                cache);
+        Listing listing = Listing.live(
+                "Google Shopping (Serper)",
+                "shoes-1",
+                "layasa Men Sneaker Shoes (Amazon.in)",
+                new BigDecimal("499"),
+                "INR",
+                Instant.parse("2026-12-19T10:15:00Z"),
+                "https://example.test/shoe.jpg",
+                "https://example.test/shoe");
+        cache.put(new Product(
+                "live-shoes-1",
+                "headphones",
+                "layasa",
+                "Men Sneaker Shoes",
+                "layasa Men Sneaker Shoes (Amazon.in)",
+                Map.of(),
+                List.of(listing),
+                List.of()));
+
+        var details = withLive.details("live-shoes-1", List.of()).orElseThrow();
+
+        assertThat(details.product().score().total()).isEqualTo(55);
+        assertThat(details.product().score().factors().get(0).score()).isEqualTo(50);
+        assertThat(details.product().score().factors().get(3).score()).isEqualTo(100);
+        assertThat(details.product().score().warnings()).noneMatch(w -> w.startsWith("Missing data:"));
     }
 }

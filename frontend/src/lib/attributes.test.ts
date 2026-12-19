@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AttributeDef } from '../api/types';
 import { headphonesCategory, sampleProduct, speakersCategory } from '../test/fixtures';
-import { attributeRows, formatAttribute, highlightAttributes } from './attributes';
+import { attributeRows, comparisonAttributeRows, formatAttribute, hasRelevantCategorySpecs, highlightAttributes } from './attributes';
 
 const flag: AttributeDef = { key: 'anc', label: 'Noise cancelling', kind: 'FLAG', unit: null };
 const number: AttributeDef = { key: 'battery_hours', label: 'Battery life', kind: 'NUMBER', unit: 'h' };
@@ -74,5 +74,26 @@ describe('highlightAttributes', () => {
     const highlights = highlightAttributes(product, headphonesCategory);
 
     expect(highlights.map((highlight) => highlight.label)).toEqual(['Battery life', 'Weight']);
+  });
+});
+
+describe('hasRelevantCategorySpecs & comparisonAttributeRows', () => {
+  it('treats live non-headphone items without attributes as irrelevant to headphone specs', () => {
+    const sneaker = {
+      ...sampleProduct,
+      id: 'live-123',
+      displayName: 'layasa Men Sneaker Shoes (Amazon.in)',
+      attributes: {},
+    };
+    const liveHeadphone = {
+      ...sampleProduct,
+      id: 'live-456',
+      displayName: 'Sony WH-1000XM5 Wireless Headphones',
+      attributes: {},
+    };
+
+    expect(hasRelevantCategorySpecs(sneaker, headphonesCategory)).toBe(false);
+    expect(hasRelevantCategorySpecs(liveHeadphone, headphonesCategory)).toBe(true);
+    expect(comparisonAttributeRows([sneaker], [headphonesCategory])).toEqual([]);
   });
 });

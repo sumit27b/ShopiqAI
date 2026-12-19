@@ -68,6 +68,21 @@ class SerperShoppingAdapterTest {
         assertThat(listing.price()).isEqualByComparingTo(new BigDecimal("1399"));
         assertThat(listing.currency()).isEqualTo("INR");
         assertThat(listing.retrievedAt()).isEqualTo(NOW);
+        assertThat(listing.attributes()).containsEntry("wireless", true);
+    }
+
+    @Test
+    void skipsHeadphoneAttributeExtractionForNonHeadphoneTitles() {
+        var laptop = new SerperShoppingAdapter.ShoppingItem(
+                "Lenovo Ideapad Slim 5 Intel Core Ultra 5 125h", "Amazon.in", "\u20B980,990", "p-laptop");
+        var shoes = new SerperShoppingAdapter.ShoppingItem(
+                "layasa Men Sneaker Shoes Wireless Comfort 12h", "Amazon.in", "\u20B9499", "p-shoes");
+
+        List<RawListing> listings = adapter().toListings(List.of(laptop, shoes), NOW);
+
+        assertThat(listings).hasSize(2);
+        assertThat(listings.get(0).attributes()).isEmpty();
+        assertThat(listings.get(1).attributes()).isEmpty();
     }
 
     @Test

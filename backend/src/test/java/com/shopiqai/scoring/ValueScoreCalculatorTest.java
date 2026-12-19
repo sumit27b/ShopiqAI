@@ -152,4 +152,24 @@ class ValueScoreCalculatorTest {
         assertThat(full.factors().get(3).score()).isEqualTo(100);
         assertThat(full.factors().get(3).explanation()).isEqualTo("9 of 9 data points present.");
     }
+
+    @Test
+    void generalListingScoresWithoutMissingHeadphoneWarnings() {
+        ValueScore score = calculator.calculateGeneralListing(
+                new BigDecimal("499"),
+                new PriceContext(null, new BigDecimal("499"), new BigDecimal("1999")),
+                null,
+                0,
+                true,
+                true,
+                true);
+
+        // Spec 50*0.40 (20) + Sentiment 50*0.30 (15) + Price 100*0.20 (20) + Completeness 100*0.10 (10) = 65
+        assertThat(score.total()).isEqualTo(65);
+        assertThat(score.factors().get(0).score()).isEqualTo(50);
+        assertThat(score.factors().get(0).explanation()).doesNotContain("Battery life").doesNotContain("Weight");
+        assertThat(score.factors().get(3).score()).isEqualTo(100);
+        assertThat(score.factors().get(3).explanation()).isEqualTo("4 of 4 listing fields present.");
+        assertThat(score.warnings()).noneMatch(w -> w.startsWith("Missing data:"));
+    }
 }

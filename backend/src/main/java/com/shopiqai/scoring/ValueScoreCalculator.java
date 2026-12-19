@@ -62,16 +62,63 @@ public final class ValueScoreCalculator {
         }
 
         ScoreFactor spec = specFit(category, values, keys);
-        ScoreFactor sentiment = sentiment(input, warnings);
-        ScoreFactor price = price(input);
+        ScoreFactor sentiment = sentiment(input.netSentiment(), input.reviewCount(), warnings);
+        ScoreFactor price = price(input.price(), input.priceContext());
         ScoreFactor completeness = completeness(category, values, input);
 
+        return assembleScore(spec, sentiment, price, completeness, warnings);
+    }
+
+    /**
+     * Scores a live product outside any configured category specification schema (for example, shoes or
+     * laptops when only headphones is defined in {@code categories.json}). Uses neutral specification fit
+     * and evaluates universal listing fields instead of penalizing for missing headphone attributes.
+     */
+    public ValueScore calculateGeneralListing(
+            BigDecimal price,
+            PriceContext priceContext,
+            Double netSentiment,
+            int reviewCount,
+            boolean hasBrand,
+            boolean hasImage,
+            boolean hasStoreLink) {
+        List<String> warnings = new ArrayList<>();
+        warnings.add("Category specifications not defined for this product type.");
+
+        ScoreFactor spec = new ScoreFactor(
+                "Specification fit",
+                SPEC_WEIGHT,
+                50,
+                "Category specifications are not defined for this live product; neutral score.");
+        ScoreFactor sentiment = sentiment(netSentiment, reviewCount, warnings);
+        ScoreFactor priceFactor = price(price, priceContext);
+
+        int totalFields = 4;
+        int present = (price != null ? 1 : 0)
+                + (hasBrand ? 1 : 0)
+                + (hasImage ? 1 : 0)
+                + (hasStoreLink ? 1 : 0);
+        int completenessScore = clamp((int) Math.round(present * 100.0 / totalFields));
+        ScoreFactor completeness = new ScoreFactor(
+                "Data completeness",
+                COMPLETENESS_WEIGHT,
+                completenessScore,
+                present + " of " + totalFields + " listing fields present.");
+
+        return assembleScore(spec, sentiment, priceFactor, completeness, warnings);
+    }
+
+    private static ValueScore assembleScore(
+            ScoreFactor spec,
+            ScoreFactor sentiment,
+            ScoreFactor price,
+            ScoreFactor completeness,
+            List<String> warnings) {
         double weighted = (spec.score() * SPEC_WEIGHT
                 + sentiment.score() * SENTIMENT_WEIGHT
                 + price.score() * PRICE_WEIGHT
                 + completeness.score() * COMPLETENESS_WEIGHT) / 100.0;
         int total = clamp((int) Math.round(weighted));
-
         return new ValueScore(total, List.of(spec, sentiment, price, completeness), warnings);
     }
 
@@ -125,24 +172,23 @@ public final class ValueScoreCalculator {
     }
 
     /** Review sentiment mapped from [-1, 1] to [0, 100]; no reviews means a neutral 50 plus a warning. */
-    ScoreFactor sentiment(ScoreInput input, List<String> warnings) {
-        if (input.netSentiment() == null || input.reviewCount() == 0) {
+    ScoreFactor sentiment(Double netSentiment, int reviewCount, List<String> warnings) {
+        if (netSentiment == null || reviewCount == 0) {
             warnings.add("No reviews: sentiment is neutral");
             return new ScoreFactor("Review sentiment", SENTIMENT_WEIGHT, 50, "No reviews available; neutral score.");
         }
-        int score = clamp((int) Math.round((input.netSentiment() + 1.0) / 2.0 * 100));
+        int score = clamp((int) Math.round((netSentiment + 1.0) / 2.0 * 100));
         return new ScoreFactor("Review sentiment", SENTIMENT_WEIGHT, score,
-                "Net sentiment " + String.format("%+.2f", input.netSentiment()) + " across "
-                        + input.reviewCount() + " reviews.");
+                "Net sentiment " + String.format("%+.2f", netSentiment) + " across "
+                        + reviewCount + " reviews.");
     }
 
     /**
      * Cheaper than the other compared products scores higher. Over budget scores 0.
      * With a single product and a budget, headroom below the budget is used instead.
      */
-    ScoreFactor price(ScoreInput input) {
-        PriceContext ctx = input.priceContext() == null ? new PriceContext(null, null, null) : input.priceContext();
-        BigDecimal price = input.price();
+    ScoreFactor price(BigDecimal price, PriceContext priceContext) {
+        PriceContext ctx = priceContext == null ? new PriceContext(null, null, null) : priceContext;
         if (price == null) {
             return new ScoreFactor("Price competitiveness", PRICE_WEIGHT, 0, "No price available.");
         }

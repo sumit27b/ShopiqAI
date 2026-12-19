@@ -1,5 +1,5 @@
 import type { Category, ScoredProduct } from '../../api/types';
-import { attributeRows } from '../../lib/attributes';
+import { comparisonAttributeRows } from '../../lib/attributes';
 import { formatINR } from '../../lib/format';
 import { SourceBadge } from '../ui';
 
@@ -10,7 +10,7 @@ import { SourceBadge } from '../ui';
  */
 export function ComparisonTable({ products, categories }: { products: ScoredProduct[]; categories: Category[] }) {
   const factorNames = [...new Set(products.flatMap((product) => product.score.factors.map((factor) => factor.name)))];
-  const specs = attributeRows(products, categories);
+  const specs = comparisonAttributeRows(products, categories);
 
   return (
     <div className="overflow-x-auto rounded-2xl border border-white/80 bg-white/90 shadow-[0_16px_40px_-28px_rgba(28,25,23,0.55)]">

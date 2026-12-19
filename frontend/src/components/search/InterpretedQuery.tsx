@@ -9,8 +9,13 @@ import { Badge } from '../ui';
  */
 export function InterpretedQuery({ query, categories }: { query: SearchQuery; categories: Category[] }) {
   const category = findCategory(categories, query.category);
+  const mentionsCategory =
+    category !== undefined &&
+    (categories.length > 1 ||
+      query.priorities.length > 0 ||
+      new RegExp(`\\b(${category.key}|${category.label})\\b`, 'i').test(query.text));
   const chips: string[] = [];
-  if (category) chips.push(`Category: ${category.label}`);
+  if (category && mentionsCategory) chips.push(`Category: ${category.label}`);
   if (query.minBudget !== null && query.budget !== null) {
     chips.push(`Budget ${formatINR(query.minBudget)} to ${formatINR(query.budget)}`);
   } else if (query.budget !== null) {

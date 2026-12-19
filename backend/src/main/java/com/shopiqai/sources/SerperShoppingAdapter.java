@@ -51,6 +51,9 @@ public class SerperShoppingAdapter implements ProductSourceAdapter {
     private static final int MAX_CACHED_QUERIES = 50;
     private static final Duration CACHE_TTL = Duration.ofMinutes(5);
     private static final Pattern BATTERY_HOURS_PATTERN = Pattern.compile("\\b(\\d{1,3})\\s*(?:h|hr|hrs|hour|hours)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern HEADPHONE_TITLE_PATTERN = Pattern.compile(
+            "\\b(?:headphone|headphones|headset|headsets|earphone|earphones|earbud|earbuds|airpod|airpods|neckband|tws|over-ear|on-ear|in-ear)\\b",
+            Pattern.CASE_INSENSITIVE);
 
     private record CachedResult(List<RawListing> listings, Instant expiresAt) {}
 
@@ -165,9 +168,9 @@ public class SerperShoppingAdapter implements ProductSourceAdapter {
                 retrievedAt, extractAttributes(title), imageUrl, productUrl);
     }
 
-    /** Extracts basic headphone attributes from the product title so live results can be scored fairly. */
+    /** Extracts basic headphone attributes from the product title only when the title describes headphones/earphones. */
     static Map<String, Object> extractAttributes(String title) {
-        if (title == null || title.isBlank()) {
+        if (title == null || title.isBlank() || !HEADPHONE_TITLE_PATTERN.matcher(title).find()) {
             return Map.of();
         }
         String lower = title.toLowerCase(Locale.ROOT);
